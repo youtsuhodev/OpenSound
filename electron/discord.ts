@@ -1,14 +1,91 @@
-// Statut « En train d'écouter » sur Discord (facultatif, désactivé par défaut).
+// Statut « Écoute OpenSound » sur Discord (facultatif, désactivé par défaut).
+//
+// Client IPC minimal plutôt que la librairie discord-rpc : celle-ci se connecte
+// au premier tube discord-ipc-N qui existe, même s'il appartient à un programme
+// qui ne répond jamais (elle reste alors bloquée). Ici, chaque tube est essayé
+// avec un délai, et on garde le premier qui répond à la poignée de main.
 
+import net from 'node:net';
+import { randomUUID } from 'node:crypto';
 import type { Track } from '../shared/types';
 
 const CLIENT_ID = '1488337584739319848';
+const HANDSHAKE_TIMEOUT_MS = 2500;
+const RETRY_MS = 15_000;
+
+enum Op {
+  Handshake = 0,
+  Frame = 1,
+  Close = 2,
+  Ping = 3,
+  Pong = 4,
+}
+
+function pipePath(n: number): string {
+  if (process.platform === 'win32') return `\\\\?\\pipe\\discord-ipc-${n}`;
+  const dir = process.env.XDG_RUNTIME_DIR || process.env.TMPDIR || process.env.TMP || process.env.TEMP || '/tmp';
+  return `${dir.replace(/\/$/, '')}/discord-ipc-${n}`;
+}
+
+function encode(op: Op, payload: unknown): Buffer {
+  const body = Buffer.from(JSON.stringify(payload));
+  const header = Buffer.alloc(8);
+  header.writeInt32LE(op, 0);
+  header.writeInt32LE(body.length, 4);
+  return Buffer.concat([header, body]);
+}
+
+/** Ouvre le tube n et fait la poignée de main ; rejette si pas de réponse READY. */
+function tryPipe(n: number): Promise<net.Socket> {
+  return new Promise((resolve, reject) => {
+    const sock = net.createConnection(pipePath(n));
+    let buf = Buffer.alloc(0);
+    const fail = (why: string) => {
+      clearTimeout(timer);
+      sock.destroy();
+      reject(new Error(`discord-ipc-${n} : ${why}`));
+    };
+    const timer = setTimeout(() => fail('pas de réponse'), HANDSHAKE_TIMEOUT_MS);
+    sock.once('error', (e) => fail(String((e as NodeJS.ErrnoException).code || e.message)));
+    sock.once('connect', () => sock.write(encode(Op.Handshake, { v: 1, client_id: CLIENT_ID })));
+    const onData = (d: Buffer) => {
+      buf = Buffer.concat([buf, d]);
+      if (buf.length < 8) return;
+      const len = buf.readInt32LE(4);
+      if (buf.length < 8 + len) return;
+      sock.off('data', onData);
+      clearTimeout(timer);
+      try {
+        const msg = JSON.parse(buf.subarray(8, 8 + len).toString());
+        if (msg.evt === 'READY') {
+          sock.removeAllListeners('error');
+          resolve(sock);
+        } else fail(msg.data?.message || 'refusé');
+      } catch {
+        fail('réponse illisible');
+      }
+    };
+    sock.on('data', onData);
+  });
+}
+
+async function connectAny(): Promise<net.Socket> {
+  let lastError: unknown;
+  for (let n = 0; n < 10; n++) {
+    try {
+      return await tryPipe(n);
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw lastError ?? new Error('Discord introuvable');
+}
 
 export class DiscordPresence {
-  private client: any = null;
-  private ready = false;
+  private sock: net.Socket | null = null;
   private enabled = false;
   private connecting = false;
+  private lastAttempt = 0;
   private last: { track: Track | null; playing: boolean; position: number } = { track: null, playing: false, position: 0 };
 
   setEnabled(on: boolean) {
@@ -19,71 +96,89 @@ export class DiscordPresence {
   }
 
   private async connect() {
-    if (this.connecting || this.ready) return;
+    if (this.connecting || this.sock || !this.enabled) return;
     this.connecting = true;
+    this.lastAttempt = Date.now();
     try {
-      // Chargé à la demande : le module n'est pas utile si l'option est coupée.
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const RPC = require('discord-rpc');
-      const client = new RPC.Client({ transport: 'ipc' });
-      client.on('ready', () => {
-        this.ready = true;
-        this.push();
-      });
-      client.on('disconnected', () => {
-        this.ready = false;
-        this.client = null;
-      });
-      this.client = client;
-      await client.login({ clientId: CLIENT_ID });
-    } catch {
-      // Discord n'est pas lancé : on réessaiera au prochain changement de titre.
-      this.client = null;
-      this.ready = false;
+      const sock = await connectAny();
+      if (!this.enabled) {
+        sock.destroy();
+        return;
+      }
+      this.sock = sock;
+      sock.on('data', (d) => this.onData(d));
+      const drop = () => {
+        if (this.sock === sock) this.sock = null;
+      };
+      sock.on('close', drop);
+      sock.on('error', drop);
+      this.push();
+    } catch (e) {
+      console.warn('[discord]', (e as Error).message);
     } finally {
       this.connecting = false;
     }
   }
 
+  private onData(d: Buffer) {
+    // On ne lit que les PING pour y répondre ; le reste (accusés) est ignoré.
+    let off = 0;
+    while (off + 8 <= d.length) {
+      const op = d.readInt32LE(off);
+      const len = d.readInt32LE(off + 4);
+      if (op === Op.Ping) this.sock?.write(encode(Op.Pong, JSON.parse(d.subarray(off + 8, off + 8 + len).toString() || '{}')));
+      if (op === Op.Close) this.sock?.destroy();
+      off += 8 + len;
+    }
+  }
+
+  private send(activity: Record<string, unknown> | null) {
+    this.sock?.write(encode(Op.Frame, { cmd: 'SET_ACTIVITY', args: { pid: process.pid, activity }, nonce: randomUUID() }));
+  }
+
   private disconnect() {
     try {
-      this.client?.clearActivity?.();
-      this.client?.destroy?.();
+      this.send(null);
+      this.sock?.end();
     } catch {
       /* rien */
     }
-    this.client = null;
-    this.ready = false;
+    this.sock = null;
   }
 
   update(track: Track | null, playing: boolean, position: number) {
     this.last = { track, playing, position };
     if (!this.enabled) return;
-    if (!this.ready) {
-      this.connect();
+    if (!this.sock) {
+      // Discord fermé : on réessaie au plus toutes les 15 s.
+      if (Date.now() - this.lastAttempt > RETRY_MS) this.connect();
       return;
     }
     this.push();
   }
 
   private push() {
+    if (!this.sock) return;
     const { track, playing, position } = this.last;
-    if (!this.client || !this.ready) return;
     if (!track || !playing) {
-      this.client.clearActivity().catch(() => {});
+      this.send(null);
       return;
     }
     const now = Date.now();
-    const activity: Record<string, unknown> = {
+    const timestamps: Record<string, number> = { start: Math.round(now - position * 1000) };
+    if (track.duration) timestamps.end = Math.round(now + (track.duration - position) * 1000);
+    const image = track.thumbnail?.startsWith('https') ? track.thumbnail : undefined;
+    this.send({
+      type: 2, // « Écoute »
       details: track.title.slice(0, 128),
       state: (track.artists.map((a) => a.name).join(', ') || 'Artiste inconnu').slice(0, 128),
-      largeImageKey: track.thumbnail && track.thumbnail.startsWith('https') ? track.thumbnail : 'music',
-      largeImageText: (track.album?.name || 'OpenSound').slice(0, 128),
-      startTimestamp: Math.floor((now - position * 1000) / 1000),
+      timestamps,
+      assets: {
+        ...(image ? { large_image: image } : {}),
+        large_text: (track.album?.name || 'OpenSound').slice(0, 128),
+      },
       instance: false,
-    };
-    if (track.duration) activity.endTimestamp = Math.floor((now + (track.duration - position) * 1000) / 1000);
-    this.client.setActivity(activity).catch(() => {});
+    });
   }
 
   destroy() {

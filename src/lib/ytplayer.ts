@@ -95,7 +95,7 @@ export class YouTubeController {
         onReady: () => {
           this.ready = true;
           this.player!.setVolume(this.volume);
-          if (this.muted) this.player!.mute();
+          if (this.silent()) this.player!.mute();
           this.pending.splice(0).forEach((f) => f());
           events.onReady();
         },
@@ -130,9 +130,13 @@ export class YouTubeController {
     this.muted = muted;
     this.run((p) => {
       p.setVolume(this.volume);
-      if (muted) p.mute();
+      if (this.silent()) p.mute();
       else p.unMute();
     });
+  }
+  /** Le lecteur YouTube garde un filet de son à setVolume(0) : on coupe alors vraiment. */
+  private silent() {
+    return this.muted || this.volume === 0;
   }
   time(): number {
     return this.ready && this.player ? this.player.getCurrentTime() || 0 : 0;

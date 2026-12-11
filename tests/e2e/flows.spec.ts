@@ -103,11 +103,22 @@ test('lecture : lancer, pause, reprise, avance, volume, muet', async () => {
 
   await page.getByLabel('Volume', { exact: true }).fill('0.3');
   await waitFor(state, (x) => Math.abs(x!.volume - 0.3) < 0.01, 5_000, 'volume');
+  // Ce que le lecteur YouTube fait vraiment de l'élément <video>
+  const video = async () => {
+    const fr = page.frames().find((f) => f.url().includes('youtube.com/embed'));
+    return fr!.evaluate(() => { const v = document.querySelector('video')!; return { muted: v.muted, volume: v.volume }; });
+  };
   await bar().getByRole('button', { name: 'Couper le son', exact: true }).click();
   expect((await state())!.muted).toBe(true);
+  await expect.poll(async () => (await video()).muted).toBe(true);
   await bar().getByRole('button', { name: 'Réactiver le son', exact: true }).click();
   expect((await state())!.muted).toBe(false);
+  await expect.poll(async () => (await video()).muted).toBe(false);
+  // Volume à 0 : silence complet (YouTube garde sinon un filet de son)
+  await page.getByLabel('Volume', { exact: true }).fill('0');
+  await expect.poll(async () => (await video()).muted || (await video()).volume === 0).toBe(true);
   await page.getByLabel('Volume', { exact: true }).fill('0.8');
+  await expect.poll(async () => (await video()).muted).toBe(false);
   await shot(page, 'e2e-03-playing');
 });
 
