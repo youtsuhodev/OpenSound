@@ -1,69 +1,139 @@
+<div align="center">
+
+<img src="assets/icon.svg" width="88" alt="OpenSound logo" />
+
 # OpenSound
 
-Lecteur de musique de bureau **à usage personnel**, dans l'esprit de Spotify, qui s'appuie sur le catalogue de YouTube Music.
+**A clean, fast, open-source desktop music player built on the YouTube Music catalog.**
 
-> ⚠️ **Usage strictement personnel.** Le son vient du lecteur officiel YouTube intégré et les informations (titres, pochettes, artistes) viennent de YouTube Music. Le code est sous licence MIT, mais ce contenu reste soumis aux conditions de YouTube : l'application ne doit être ni vendue ni distribuée.
+Search anything, build playlists, follow synced lyrics, and let the radio take over when your queue runs out. No account needed.
 
-## Fonctionnalités
+[Features](#-features) · [Getting started](#-getting-started) · [How it works](#-how-it-works) · [Contributing](#-contributing)
 
-- **Accueil** : rayons YouTube Music (mix, nouveautés, ambiances…), écoutés récemment, titres likés.
-- **Recherche** : suggestions pendant la frappe (Ctrl+K), meilleur résultat, filtres Titres, Albums, Artistes, Playlists et Clips.
-- **Pages** album, artiste (titres populaires, discographie, radio, abonnement) et playlist YouTube Music, avec un lien « Tout afficher » sur chaque rayon.
-- **Lecteur** : lecture et pause, précédent et suivant, avance dans le titre, volume, muet, lecture aléatoire, répétition de la file ou du titre.
-- **File d'attente** : lire ensuite, ajouter à la file, réordonner par glisser-déposer, retirer, vider. Quand la file se termine, une radio prend le relais (désactivable).
-- **Paroles synchronisées** (LRCLIB) : défilement automatique et clic sur une ligne pour y aller.
-- **Vue lecture** en plein écran.
-- **Bibliothèque locale** : titres likés, playlists personnelles (créer, renommer, réordonner, supprimer), albums et playlists enregistrés, artistes suivis, historique.
-- **Reprise automatique** : file d'attente et position restaurées au redémarrage.
-- **Raccourcis** : Espace, Ctrl+←/→ (titre précédent/suivant), Ctrl+↑/↓ (volume), ←/→ (±10 s). Les touches multimédia du clavier fonctionnent aussi.
-- **Export et import** de la bibliothèque dans un fichier JSON.
-- **Discord Rich Presence**, optionnel.
-- **Titres non intégrables** : quand l'auteur bloque la lecture hors de YouTube, une autre version du même titre est cherchée automatiquement.
+![Artist page with synced lyrics](docs/screenshots/lyrics.png)
 
-## Lancer l'application
+</div>
 
-Prérequis : Node.js 20 ou plus récent.
+## ✨ Features
+
+- **The whole YouTube Music catalog**: songs, albums, artists, playlists and music videos, with live search suggestions (`Ctrl+K`) and a "top result" card.
+- **Your library, stored locally**: liked songs, custom playlists (rename, reorder, drag and drop), saved albums and playlists, followed artists, and listening history.
+- **A real queue**: play next, add to queue, drag to reorder, shuffle, repeat one or all. When the queue ends, an endless radio picks up from the last song.
+- **Synced lyrics** (via [LRCLIB](https://lrclib.net)) that scroll with the music. Click a line to jump to it.
+- **Full-screen "now playing" view** for when the music is the only thing that matters.
+- **Picks up where you left off**: queue, track and position are restored on restart.
+- **Keyboard first**: `Space`, `Ctrl+←/→` (previous/next track), `Ctrl+↑/↓` (volume), `←/→` (back or forward 10 s). Hardware media keys work too.
+- **Self-healing playback**: if a track can't be embedded, OpenSound finds another version of the same song. If playback stalls, it recovers on its own.
+- **Backup and restore** your whole library as a single JSON file.
+- **Discord Rich Presence**, if you want it.
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/home.png" alt="Home" /></td>
+    <td><img src="docs/screenshots/search.png" alt="Search" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Home: YouTube Music shelves</sub></td>
+    <td align="center"><sub>Search with filters</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/now-playing.png" alt="Now playing" /></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>Full-screen now playing view</sub></td>
+  </tr>
+</table>
+
+## 🚀 Getting started
+
+You need [Node.js](https://nodejs.org) 20 or newer.
 
 ```bash
+git clone https://github.com/nightcordlegit/OpenSound.git
+cd OpenSound
 npm install
-npm start          # compile puis lance l'application
-npm run dev        # mode développement (rechargement à chaud de l'interface)
-npm run pack       # produit release/win-unpacked/OpenSound.exe
+npm start
 ```
 
-Les données (bibliothèque, réglages, position de lecture) sont dans `%APPDATA%/opensound/library.json`. Une copie de secours `.bak` est faite à chaque écriture. Le bouton « Ouvrir le dossier des données » des Réglages y mène directement.
-
-## Fonctionnement
-
-| Partie | Rôle |
+| Command | What it does |
 |---|---|
-| `electron/ytmusic.ts`, `electron/ytm-parse.ts` | Client de l'API web de YouTube Music (recherche, accueil, albums, artistes, playlists, radio) et lecture de ses réponses |
-| `electron/lyrics.ts` | Paroles via LRCLIB |
-| `electron/library.ts` | Bibliothèque locale (écriture atomique avec copie de secours) |
-| `electron/main.ts` | Fenêtre, petit serveur local de l'interface, échanges avec l'interface (IPC), touches multimédia, Discord |
-| `src/` | Interface React 19, Tailwind 4 et Zustand |
-| `src/lib/ytplayer.ts` | Pilotage du lecteur officiel YouTube intégré (IFrame Player API) |
-| `src/store/player.ts` | File d'attente, lecture, radio automatique, relance quand la lecture se bloque |
+| `npm start` | Build and launch the app |
+| `npm run dev` | Development mode with hot reload for the UI |
+| `npm run pack` | Build a standalone app in `release/` |
 
-**Pourquoi l'interface passe par `http://localhost`** : YouTube refuse de lire la plupart des titres musicaux dans un lecteur intégré quand la page n'a pas d'origine web reconnue. C'est pourquoi l'application sert son interface en local sur `localhost:47821` (ou un autre port libre), ou sur `localhost:5173` en développement.
+Your data lives in a single `library.json` file in the app's user data folder: `%APPDATA%/opensound` on Windows. It is written atomically with a `.bak` copy. The **Réglages → Ouvrir le dossier des données** button (UI is in French for now) takes you straight there.
 
-**Limites connues** :
-- Des publicités YouTube peuvent apparaître : ce sont celles du lecteur officiel.
-- La vidéo reste visible dans le panneau de droite, comme l'exigent les règles du lecteur intégré.
-- Il faut une connexion Internet.
+## 🧠 How it works
 
-## Tests
+OpenSound is an **Electron 45 + React 19 + Tailwind 4 + Zustand** app, written in TypeScript from end to end.
+
+```
+electron/
+  ytmusic.ts     YouTube Music web API client (search, home, albums, artists, playlists, radio)
+  ytm-parse.ts   Pure parsers for the API responses, unit-tested against recorded fixtures
+  lyrics.ts      LRCLIB client and LRC parser
+  library.ts     Local library store (debounced, atomic writes and backups)
+  main.ts        Window, local UI server, IPC, media keys, Discord
+src/
+  lib/ytplayer.ts    Controller for the official YouTube IFrame player
+  store/player.ts    Queue, playback state machine, auto radio, stall recovery
+  pages/, components/  The UI
+shared/types.ts  Types shared by the main process and the UI
+```
+
+Audio plays through the **official embedded YouTube player**. Nothing is downloaded or ripped. That is also why:
+
+- the UI is served from `http://localhost`: YouTube refuses to embed most music videos on pages without a proper web origin;
+- the video stays visible in the side panel, as the embed rules require;
+- YouTube's own ads can show up in the player.
+
+## 🧪 Tests
+
+The project is covered at every level:
 
 ```bash
-npm test               # tests unitaires (lecture des réponses, file d'attente, paroles, bibliothèque)
-npm run test:live      # tests réseau contre YouTube Music
-npm run test:e2e       # 19 scénarios dans l'application réelle (Playwright)
-npm run test:playback  # banc de lecture sans automatisation (lecture longue, sauts, enchaînements, radio)
-npm run test:all       # tout, dans l'ordre
+npm test               # unit tests: parsers, queue logic, lyrics, library
+npm run test:live      # live tests against YouTube Music
+npm run test:e2e       # 19 end-to-end scenarios driving the real app (Playwright)
+npm run test:playback  # long-playback bench: seeking, track transitions, repeat, radio
+npm run test:all       # everything, in order
 ```
 
-Sous Playwright, YouTube coupe le flux au bout d'environ 45 s, car le navigateur se signale comme automatisé. Les scénarios de bout en bout restent donc sous cette durée. La lecture longue est vérifiée à part par `test:playback`, qui lance l'application normalement.
+> When the browser is driven by Playwright, YouTube cuts streams after about 45 seconds. End-to-end scenarios therefore stay under that limit, and `test:playback` checks long playback in a normally launched app.
 
-## Licence
+## 🤝 Contributing
 
-Code sous licence MIT (voir `LICENSE`). Le contenu musical et les métadonnées appartiennent à leurs ayants droit et restent soumis aux conditions de YouTube.
+**Pull requests are very welcome!** Whether it's a typo, a bug fix or a whole new feature, every contribution makes OpenSound better.
+
+1. Fork the repo and create a branch: `git checkout -b feat/my-idea`
+2. Make your change and run `npm run typecheck && npm test`
+3. If you touched the UI or playback, run `npm run test:e2e` too
+4. Open a pull request describing **what** you changed and **why**. A screenshot or GIF is a big plus for UI changes.
+
+### 💡 Ideas looking for a contributor
+
+Not sure where to start? Any of these would make a great first PR:
+
+- 🌍 **Internationalization**: the UI is in French today. Add an i18n layer and an English translation.
+- 🔑 **"Sign in to YouTube"**: share a YouTube session with the player, so Premium subscribers get ad-free playback and personalized recommendations.
+- 🎨 **App icon and themes**: a proper `.ico`/`.icns` icon, a light theme, accent color picker.
+- 🐧 **macOS and Linux builds**: test the app there and add electron-builder targets.
+- 📻 **Last.fm / ListenBrainz scrobbling**.
+- 🪟 **Mini player** window that stays on top.
+- ⌨️ **Customizable keyboard shortcuts**.
+- 🔍 **Search history** and recent searches.
+- 🐛 Found a bug? [Open an issue](https://github.com/nightcordlegit/OpenSound/issues) with steps to reproduce it. Even better, send the fix!
+
+### Code style
+
+- TypeScript strict mode, no `any` unless there is a good reason.
+- Keep parsers in `electron/ytm-parse.ts` pure and covered by fixture-based tests. YouTube changes its responses often, and tests are what keep us honest.
+- Keep queue logic in `src/lib/queue.ts` pure and unit-tested.
+
+## ⚖️ Disclaimer
+
+OpenSound is a personal, non-commercial project. It is **not affiliated with, endorsed by, or sponsored by YouTube or Google**. Music, artwork and metadata belong to their respective owners and remain subject to [YouTube's Terms of Service](https://www.youtube.com/t/terms). Please don't sell or repackage this app as a commercial product.
+
+## 📄 License
+
+The source code is released under the [MIT License](LICENSE).
