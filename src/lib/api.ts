@@ -1,0 +1,68 @@
+// Accès typé au pont Electron (window.api), avec erreurs lisibles.
+import type {
+  AlbumPage,
+  ArtistPage,
+  LibraryData,
+  Lyrics,
+  PlaylistPage,
+  SearchFilter,
+  SearchResults,
+  Shelf,
+  Track,
+} from '../../shared/types';
+
+type Result<T> = { ok: true; data: T } | { ok: false; error: string };
+
+interface Bridge {
+  ytm: {
+    search(q: string, filter?: SearchFilter): Promise<Result<SearchResults>>;
+    suggestions(q: string): Promise<Result<string[]>>;
+    home(): Promise<Result<Shelf[]>>;
+    album(id: string): Promise<Result<AlbumPage>>;
+    artist(id: string): Promise<Result<ArtistPage>>;
+    playlist(id: string): Promise<Result<PlaylistPage>>;
+    shelf(id: string, params?: string): Promise<Result<Shelf[]>>;
+    upNext(videoId?: string, playlistId?: string): Promise<Result<Track[]>>;
+  };
+  lyrics(t: Track): Promise<Result<Lyrics | null>>;
+  library: {
+    get(): Promise<LibraryData>;
+    set(d: LibraryData): Promise<boolean>;
+    export(): Promise<Result<string>>;
+    import(): Promise<Result<LibraryData>>;
+  };
+  discord(t: Track | null, playing: boolean, position: number): void;
+  app: {
+    info(): Promise<{ version: string; dataPath: string; electron: string }>;
+    openExternal(url: string): Promise<void>;
+    openDataFolder(): Promise<void>;
+  };
+  onMediaKey(cb: (key: string) => void): () => void;
+}
+
+declare global {
+  interface Window {
+    api: Bridge;
+  }
+}
+
+export const bridge = (): Bridge => window.api;
+
+async function unwrap<T>(p: Promise<Result<T>>): Promise<T> {
+  const r = await p;
+  if (!r.ok) throw new Error(r.error);
+  return r.data;
+}
+
+export const ytm = {
+  search: (q: string, f: SearchFilter = 'all') => unwrap(bridge().ytm.search(q, f)),
+  suggestions: (q: string) => unwrap(bridge().ytm.suggestions(q)),
+  home: () => unwrap(bridge().ytm.home()),
+  album: (id: string) => unwrap(bridge().ytm.album(id)),
+  artist: (id: string) => unwrap(bridge().ytm.artist(id)),
+  playlist: (id: string) => unwrap(bridge().ytm.playlist(id)),
+  shelf: (id: string, params?: string) => unwrap(bridge().ytm.shelf(id, params)),
+  upNext: (videoId?: string, playlistId?: string) => unwrap(bridge().ytm.upNext(videoId, playlistId)),
+};
+
+export const getLyrics = (t: Track) => unwrap(bridge().lyrics(t));
