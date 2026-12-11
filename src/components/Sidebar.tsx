@@ -1,9 +1,10 @@
-import { Heart, Home, Library, ListMusic, Plus, Search, Settings } from 'lucide-react';
+import { Download, Heart, Home, Library, ListMusic, Plus, RotateCw, Search, Settings } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useT } from '../i18n';
 import { useLibrary } from '../store/library';
 import { usePlayer } from '../store/player';
 import { toast } from '../store/ui';
+import { installUpdate, openReleasePage, useUpdate } from '../store/update';
 import { Cover } from './Cover';
 
 
@@ -75,9 +76,28 @@ export function Sidebar() {
           </NavLink>
         ))}
       </div>
+      <UpdateButton />
       <NavLink to="/settings" className={item}>
         <Settings size={20} /> {t.nav.settings}
       </NavLink>
     </nav>
+  );
+}
+
+/** Bouton affiché quand une nouvelle version est prête ou disponible. */
+function UpdateButton() {
+  const status = useUpdate((s) => s.status);
+  const t = useT();
+  if (!status?.version || (status.state !== 'ready' && status.state !== 'available')) return null;
+  const ready = status.state === 'ready';
+  return (
+    <button
+      data-testid="update-button"
+      onClick={() => (ready ? installUpdate() : openReleasePage(status))}
+      className="mx-1 flex items-center gap-3 rounded-md bg-accent/15 px-3 py-2 text-left text-sm font-semibold text-accent hover:bg-accent/25"
+    >
+      {ready ? <RotateCw size={18} /> : <Download size={18} />}
+      <span className="min-w-0">{ready ? t.update.restart : t.update.download(status.version)}</span>
+    </button>
   );
 }

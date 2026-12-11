@@ -8,6 +8,7 @@ import type { AddressInfo } from 'node:net';
 import type { SearchFilter, Track } from '../shared/types';
 import { DiscordPresence } from './discord';
 import { LibraryStore } from './library';
+import { Updater } from './updater';
 import { getLyrics } from './lyrics';
 import { YTMusic } from './ytmusic';
 
@@ -25,6 +26,7 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 let win: BrowserWindow | null = null;
 let library: LibraryStore;
+let updater: Updater;
 const ytm = new YTMusic();
 const discord = new DiscordPresence();
 
@@ -166,6 +168,7 @@ function setupIpc() {
     const s = library.get().settings;
     ytm.setLocale(s.language, s.region);
     discord.setEnabled(s.discordRpc);
+    updater.setEnabled(s.checkUpdates);
     return true;
   });
   ipcMain.handle('library:export', async () => {
@@ -190,6 +193,9 @@ function setupIpc() {
   ipcMain.on('discord:update', (_e, track: Track | null, playing: boolean, position: number) =>
     discord.update(track, playing, position),
   );
+  ipcMain.handle('update:get', () => updater.get());
+  ipcMain.handle('update:check', () => updater.check());
+  ipcMain.handle('update:install', () => updater.install());
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), dataPath: app.getPath('userData'), electron: process.versions.electron }));
   ipcMain.handle('app:openExternal', (_e, url: string) => {
     if (/^https:\/\//.test(url)) shell.openExternal(url);
@@ -234,6 +240,8 @@ if (!app.requestSingleInstanceLock()) {
     const s = library.get().settings;
     ytm.setLocale(s.language, s.region);
     discord.setEnabled(s.discordRpc);
+    updater = new Updater((st) => win?.webContents.send('update:status', st));
+    updater.setEnabled(s.checkUpdates);
     setupIpc();
     registerMediaKeys();
     await createWindow();

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { UiLanguage } from '../../shared/types';
-import { useT } from '../i18n';
+import type { UiLanguage, UpdateStatus } from '../../shared/types';
+import { useT, type Messages } from '../i18n';
 import { bridge } from '../lib/api';
 import { saveNow, useLibrary } from '../store/library';
 import { toast } from '../store/ui';
+import { checkForUpdates, installUpdate, openReleasePage, useUpdate } from '../store/update';
 
 /** Code renvoyé par le processus principal quand l'utilisateur ferme la boîte de dialogue. */
 const CANCELLED = 'cancelled';
@@ -37,6 +38,25 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+function updateText(t: Messages['update'], u: UpdateStatus | null, checking: boolean): string {
+  if (checking || u?.state === 'checking') return t.checking;
+  if (!u) return '';
+  switch (u.state) {
+    case 'none':
+      return t.none;
+    case 'available':
+      return t.available(u.version || '');
+    case 'downloading':
+      return t.downloading(u.version || '', u.percent ?? 0);
+    case 'ready':
+      return t.ready(u.version || '');
+    case 'error':
+      return t.error(u.error || '');
+    default:
+      return '';
+  }
+}
+
 const LOCALES = [
   { hl: 'fr', gl: 'FR', label: 'Français (France)' },
   { hl: 'fr', gl: 'BE', label: 'Français (Belgique)' },
@@ -51,6 +71,8 @@ export default function SettingsPage() {
   const replace = useLibrary((s) => s.replace);
   const t = useT();
   const s = t.settings;
+  const upd = useUpdate((x) => x.status);
+  const [checking, setChecking] = useState(false);
   const [info, setInfo] = useState<{ version: string; dataPath: string; electron: string }>();
   useEffect(() => {
     bridge().app.info().then(setInfo);
@@ -119,6 +141,49 @@ export default function SettingsPage() {
           checked={settings.discordRpc}
           onChange={(v) => update({ discordRpc: v })}
         />
+      </Section>
+
+      <Section title={t.update.title}>
+        <Toggle
+          testId="toggle-updates"
+          label={t.update.auto}
+          desc={t.update.autoDesc}
+          checked={settings.checkUpdates}
+          onChange={(v) => update({ checkUpdates: v })}
+        />
+        <div className="flex items-center justify-between gap-6 py-3">
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold">{t.update.current(info?.version || upd?.currentVersion || '…')}</span>
+            <span data-testid="update-status" className="block text-sm text-muted">
+              {updateText(t.update, upd, checking)}
+            </span>
+          </span>
+          {upd?.state === 'ready' && upd.version ? (
+            <button onClick={() => installUpdate()} className="shrink-0 rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-black hover:bg-accent-strong">
+              {t.update.restart}
+            </button>
+          ) : upd?.state === 'available' && upd.version ? (
+            <button onClick={() => openReleasePage(upd)} className="shrink-0 rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-black hover:bg-accent-strong">
+              {t.update.download(upd.version)}
+            </button>
+          ) : (
+            <button
+              data-testid="check-updates"
+              disabled={checking || upd?.state === 'checking' || upd?.state === 'downloading'}
+              onClick={async () => {
+                setChecking(true);
+                try {
+                  await checkForUpdates();
+                } finally {
+                  setChecking(false);
+                }
+              }}
+              className="shrink-0 rounded-full border border-line px-4 py-1.5 text-sm font-semibold hover:border-fg disabled:opacity-40"
+            >
+              {t.update.checkNow}
+            </button>
+          )}
+        </div>
       </Section>
 
       <Section title={s.data}>

@@ -9,6 +9,7 @@ import type {
   SearchResults,
   Shelf,
   Track,
+  UpdateStatus,
 } from '../../shared/types';
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -36,6 +37,12 @@ interface Bridge {
     info(): Promise<{ version: string; dataPath: string; electron: string }>;
     openExternal(url: string): Promise<void>;
     openDataFolder(): Promise<void>;
+  };
+  update: {
+    get(): Promise<UpdateStatus>;
+    check(): Promise<UpdateStatus>;
+    install(): Promise<void>;
+    onStatus(cb: (s: UpdateStatus) => void): () => void;
   };
   onMediaKey(cb: (key: string) => void): () => void;
 }

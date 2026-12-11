@@ -141,9 +141,25 @@ export interface Settings {
   volume: number; // 0..1
   autoplay: boolean; // continuer avec une radio quand la file est finie
   discordRpc: boolean;
+  checkUpdates: boolean; // vérifier les nouvelles versions au démarrage puis toutes les 6 h
   uiLanguage: UiLanguage;
   language: string; // hl YouTube Music
   region: string; // gl YouTube Music
+}
+
+/** État de la recherche de mises à jour, envoyé par le processus principal. */
+export interface UpdateStatus {
+  state: 'idle' | 'checking' | 'none' | 'available' | 'downloading' | 'ready' | 'error';
+  currentVersion: string;
+  /** version trouvée sur GitHub */
+  version?: string;
+  /** progression du téléchargement, 0..100 */
+  percent?: number;
+  error?: string;
+  /** true : téléchargement et installation automatiques (Windows, AppImage) */
+  canInstall: boolean;
+  /** page de téléchargement, pour les installations à faire à la main */
+  releaseUrl: string;
 }
 
 export interface PlayerSnapshot {
@@ -171,6 +187,7 @@ export const DEFAULT_SETTINGS: Settings = {
   volume: 0.8,
   autoplay: true,
   discordRpc: false,
+  checkUpdates: true,
   uiLanguage: 'auto',
   language: 'fr',
   region: 'FR',

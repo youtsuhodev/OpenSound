@@ -23,6 +23,7 @@ import SearchPage from './pages/Search';
 import SettingsPage from './pages/Settings';
 import ShelfPage from './pages/ShelfPage';
 import { useLibrary } from './store/library';
+import { startUpdateListener } from './store/update';
 import { useUi } from './store/ui';
 
 function Main() {
@@ -60,6 +61,7 @@ export default function App() {
 
   useEffect(() => {
     load();
+    startUpdateListener();
   }, [load]);
 
   if (!loaded) return <Spinner label={t.app.opening} />;

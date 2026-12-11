@@ -1,6 +1,6 @@
 // Pont sécurisé entre l'interface et le processus principal.
 import { contextBridge, ipcRenderer } from 'electron';
-import type { LibraryData, SearchFilter, Track } from '../shared/types';
+import type { LibraryData, SearchFilter, Track, UpdateStatus } from '../shared/types';
 
 const api = {
   ytm: {
@@ -25,6 +25,16 @@ const api = {
     info: () => ipcRenderer.invoke('app:info'),
     openExternal: (url: string) => ipcRenderer.invoke('app:openExternal', url),
     openDataFolder: () => ipcRenderer.invoke('app:openDataFolder'),
+  },
+  update: {
+    get: (): Promise<UpdateStatus> => ipcRenderer.invoke('update:get'),
+    check: (): Promise<UpdateStatus> => ipcRenderer.invoke('update:check'),
+    install: () => ipcRenderer.invoke('update:install'),
+    onStatus: (cb: (s: UpdateStatus) => void) => {
+      const h = (_: unknown, s: UpdateStatus) => cb(s);
+      ipcRenderer.on('update:status', h);
+      return () => ipcRenderer.removeListener('update:status', h);
+    },
   },
   onMediaKey: (cb: (key: string) => void) => {
     const h = (_: unknown, k: string) => cb(k);

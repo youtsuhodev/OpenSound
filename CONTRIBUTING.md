@@ -73,4 +73,11 @@ The Release workflow uses the tag as the app version, builds the installers on G
 
 The apps are not code-signed, so Windows SmartScreen and macOS Gatekeeper will warn on first launch.
 
+The release also contains `latest.yml` and `latest-linux.yml`. Installed apps read them to update themselves (see `electron/updater.ts`):
+
+- Windows and AppImage: the update downloads in the background, and a "Restart to update" button appears.
+- macOS (unsigned apps can't self-update) and `.deb`: the app compares its version with the latest GitHub Release and links to the download page.
+
+Checks run at startup and every 6 hours, and can be turned off in Settings. They only run in the packaged app, not with `npm run dev`.
+
 To build an installer for your own OS locally: `npm run build && npx electron-builder --publish never`.

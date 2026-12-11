@@ -27,6 +27,7 @@ Search anything, build playlists, follow synced lyrics, and let the radio take o
 - **Backup and restore** your whole library as a single JSON file.
 - **Discord Rich Presence**, if you want it.
 - **English and French interface**, following your system language or picked in Settings.
+- **Automatic updates**: on Windows and Linux (AppImage), new versions download in the background and install on restart. On macOS and with the `.deb` package, OpenSound tells you when a new version is out.
 
 <table>
   <tr>
