@@ -1,0 +1,53 @@
+# Contributing to OpenSound
+
+Thanks for helping out! Typo fixes, bug fixes and new features are all welcome.
+
+## Setup
+
+You need [Node.js](https://nodejs.org) 20 or newer. The project uses **npm** (`package-lock.json`).
+
+```bash
+git clone https://github.com/<your-username>/OpenSound.git
+cd OpenSound
+npm install
+npm run dev
+```
+
+`npm run dev` rebuilds the Electron main process once, then starts Vite with hot reload for the UI. If you change files in `electron/` or `shared/`, restart it.
+
+## Workflow
+
+1. Open an issue first for big changes, so we can agree on the approach.
+2. Create a branch: `git checkout -b feat/my-idea` or `fix/the-bug`.
+3. Make your change.
+4. Run the checks:
+   ```bash
+   npm run typecheck
+   npm test
+   npm run test:e2e   # if you touched the UI or playback
+   ```
+5. Open a pull request saying **what** you changed and **why**. Add a screenshot or GIF for UI changes.
+
+CI runs the type check, the unit tests and the build on every pull request.
+
+## Tests
+
+| Command | What it covers |
+|---|---|
+| `npm test` | Unit tests: parsers, queue logic, lyrics, library |
+| `npm run test:live` | Live tests against YouTube Music (needs network) |
+| `npm run test:e2e` | End-to-end scenarios in the real app (Playwright) |
+| `npm run test:playback` | Long-playback bench: seeking, transitions, repeat, radio |
+
+YouTube changes its API responses often. When a parser breaks, refresh the fixtures in `tests/fixtures/` with `npm run build:electron && node scripts/capture-fixtures.cjs`, then fix the parser until `npm test` passes.
+
+## Code style
+
+- TypeScript strict mode. Avoid `any` unless there is a good reason.
+- Keep `electron/ytm-parse.ts` pure and covered by fixture-based tests.
+- Keep queue logic in `src/lib/queue.ts` pure and unit-tested.
+- Types used by both the main process and the UI go in `shared/types.ts`.
+
+## Releases
+
+Maintainers push a tag like `v2.1.0`. The Release workflow builds the Windows app and attaches a zip to a GitHub Release.

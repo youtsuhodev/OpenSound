@@ -105,6 +105,8 @@ npm run test:all       # everything, in order
 
 **Pull requests are very welcome!** Whether it's a typo, a bug fix or a whole new feature, every contribution makes OpenSound better.
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and the release process.
+
 1. Fork the repo and create a branch: `git checkout -b feat/my-idea`
 2. Make your change and run `npm run typecheck && npm test`
 3. If you touched the UI or playback, run `npm run test:e2e` too

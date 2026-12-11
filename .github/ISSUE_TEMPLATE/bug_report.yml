@@ -1,0 +1,45 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Search for "..."
+        2. Click on ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: OpenSound version or commit
+      placeholder: v2.0.0 or 847e6f0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Windows 11
+    validations:
+      required: true
+  - type: input
+    id: track
+    attributes:
+      label: Track, album or playlist involved (if any)
+      description: A YouTube Music link helps a lot for playback bugs.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: DevTools console output (Ctrl+Shift+I) or a screenshot.
