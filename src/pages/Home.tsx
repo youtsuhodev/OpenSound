@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Cover } from '../components/Cover';
 import { ShelfRow } from '../components/MediaCard';
 import { ErrorState } from '../components/States';
+import { useT } from '../i18n';
 import { ytm } from '../lib/api';
 import { greeting } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
@@ -10,12 +11,13 @@ import { useLibrary } from '../store/library';
 import { usePlayer } from '../store/player';
 
 function QuickTile({ title, image, onOpen, onPlay, testId }: { title: string; image?: React.ReactNode; onOpen: () => void; onPlay: () => void; testId?: string }) {
+  const t = useT();
   return (
     <div data-testid={testId} onClick={onOpen} className="group flex h-16 cursor-pointer items-center gap-3 overflow-hidden rounded-md bg-white/[0.06] pr-3 transition-colors hover:bg-white/[0.12]">
       {image}
       <span className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</span>
       <button
-        aria-label={`Lire ${title}`}
+        aria-label={t.common.playItem(title)}
         onClick={(e) => {
           e.stopPropagation();
           onPlay();
@@ -35,6 +37,7 @@ export default function HomePage() {
   const playlists = useLibrary((s) => s.playlists);
   const player = usePlayer.getState();
   const home = useAsync(() => ytm.home(), []);
+  const t = useT();
 
   const recent = history.slice(0, 6);
   return (
@@ -45,10 +48,10 @@ export default function HomePage() {
           {liked.length > 0 && (
             <QuickTile
               testId="tile-liked"
-              title="Titres likés"
+              title={t.nav.liked}
               image={<span className="flex size-16 shrink-0 items-center justify-center bg-gradient-to-br from-accent to-[#b8326b] text-xl text-white">♥</span>}
               onOpen={() => navigate('/liked')}
-              onPlay={() => player.playTracks(liked, 0, { context: { label: 'Titres likés', link: '/liked' } })}
+              onPlay={() => player.playTracks(liked, 0, { context: { label: t.nav.liked, link: '/liked' } })}
             />
           )}
           {playlists.slice(0, 2).map((p) => (
@@ -57,7 +60,7 @@ export default function HomePage() {
               title={p.name}
               image={<Cover src={p.tracks[0]?.thumbnail} size={64} className="size-16 rounded-none" />}
               onOpen={() => navigate(`/my/${p.id}`)}
-              onPlay={() => player.playTracks(p.tracks, 0, { context: { label: `Playlist · ${p.name}`, link: `/my/${p.id}` } })}
+              onPlay={() => player.playTracks(p.tracks, 0, { context: { label: t.context.playlist(p.name), link: `/my/${p.id}` } })}
             />
           ))}
           {recent.map((h) => (
@@ -72,7 +75,7 @@ export default function HomePage() {
           ))}
         </div>
         {!recent.length && !liked.length && (
-          <p className="mt-2 text-sm text-muted">Recherchez un titre ou piochez dans les sélections ci-dessous pour commencer.</p>
+          <p className="mt-2 text-sm text-muted">{t.home.startHint}</p>
         )}
       </div>
 
@@ -91,7 +94,7 @@ export default function HomePage() {
             ))}
           </div>
         )}
-        {home.error && <ErrorState message={`Impossible de charger l'accueil : ${home.error}`} onRetry={home.retry} />}
+        {home.error && <ErrorState message={t.home.loadFailed(home.error)} onRetry={home.retry} />}
         {home.data?.map((s, i) => <ShelfRow key={`${s.title}-${i}`} shelf={s} />)}
       </div>
     </div>

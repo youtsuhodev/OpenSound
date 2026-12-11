@@ -5,6 +5,7 @@ import { Cover } from '../components/Cover';
 import { CollectionHeader, IconAction, PlayButton, ShuffleAction } from '../components/Header';
 import { Empty } from '../components/States';
 import { TrackList } from '../components/TrackList';
+import { useT } from '../i18n';
 import { formatTotal } from '../lib/format';
 import { removeEntry } from '../lib/menus';
 import { useLibrary } from '../store/library';
@@ -31,15 +32,16 @@ export default function MyPlaylistPage() {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
+  const t = useT();
 
   if (!p)
     return (
-      <Empty icon={<ListMusic size={36} />} title="Playlist introuvable">
-        Elle a peut-être été supprimée. <Link to="/library" className="underline">Retour à la bibliothèque</Link>
+      <Empty icon={<ListMusic size={36} />} title={t.myPlaylist.notFound}>
+        {t.myPlaylist.notFoundHint} <Link to="/library" className="underline">{t.myPlaylist.backToLibrary}</Link>
       </Empty>
     );
   const link = `/my/${id}`;
-  const ctx = { label: `Playlist · ${p.name}`, link };
+  const ctx = { label: t.context.playlist(p.name), link };
   const thumbs = [...new Set(p.tracks.map((t) => t.thumbnail).filter(Boolean))];
 
   return (
@@ -51,28 +53,28 @@ export default function MyPlaylistPage() {
             e.preventDefault();
             lib.renamePlaylist(id, name, desc);
             setEditing(false);
-            toast('Playlist modifiée');
+            toast(t.playlist.edited);
           }}
         >
           <Mosaic thumbs={thumbs} />
           <div className="flex flex-1 flex-col gap-2">
-            <input autoFocus aria-label="Nom de la playlist" value={name} onChange={(e) => setName(e.target.value)} className="rounded-md border border-line bg-raised px-3 py-2 font-display text-3xl font-bold outline-none focus:border-accent" />
-            <textarea aria-label="Description" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Description (facultatif)" rows={2} className="rounded-md border border-line bg-raised px-3 py-2 text-sm outline-none focus:border-accent" />
+            <input autoFocus aria-label={t.myPlaylist.nameLabel} value={name} onChange={(e) => setName(e.target.value)} className="rounded-md border border-line bg-raised px-3 py-2 font-display text-3xl font-bold outline-none focus:border-accent" />
+            <textarea aria-label={t.common.description} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder={t.myPlaylist.descPlaceholder} rows={2} className="rounded-md border border-line bg-raised px-3 py-2 text-sm outline-none focus:border-accent" />
             <div className="flex gap-2">
-              <button type="submit" className="rounded-full bg-fg px-5 py-1.5 text-sm font-semibold text-bg">Enregistrer</button>
-              <button type="button" onClick={() => setEditing(false)} className="rounded-full px-4 py-1.5 text-sm font-semibold text-muted hover:text-fg">Annuler</button>
+              <button type="submit" className="rounded-full bg-fg px-5 py-1.5 text-sm font-semibold text-bg">{t.common.save}</button>
+              <button type="button" onClick={() => setEditing(false)} className="rounded-full px-4 py-1.5 text-sm font-semibold text-muted hover:text-fg">{t.common.cancel}</button>
             </div>
           </div>
         </form>
       ) : (
-        <CollectionHeader coverNode={<Mosaic thumbs={thumbs} />} eyebrow="Ma playlist" title={p.name} description={p.description} meta={formatTotal(p.tracks)} />
+        <CollectionHeader coverNode={<Mosaic thumbs={thumbs} />} eyebrow={t.myPlaylist.eyebrow} title={p.name} description={p.description} meta={formatTotal(p.tracks)} />
       )}
       <div className="flex items-center gap-3 px-6 pb-4">
         <PlayButton tracks={p.tracks} link={link} onPlay={() => player.playTracks(p.tracks, 0, { context: ctx })} />
         <ShuffleAction onClick={() => player.playTracks(p.tracks, 0, { context: ctx, shuffle: true })} />
         <IconAction
           testId="edit-playlist"
-          label="Modifier le nom et la description"
+          label={t.myPlaylist.edit}
           onClick={() => {
             setName(p.name);
             setDesc(p.description || '');
@@ -83,11 +85,11 @@ export default function MyPlaylistPage() {
         </IconAction>
         <IconAction
           testId="delete-playlist"
-          label="Supprimer la playlist"
+          label={t.myPlaylist.delete}
           onClick={() => {
-            if (window.confirm(`Supprimer « ${p.name} » ? Cette action est définitive.`)) {
+            if (window.confirm(t.myPlaylist.confirmDelete(p.name))) {
               lib.deletePlaylist(id);
-              toast('Playlist supprimée');
+              toast(t.playlist.deleted);
               navigate('/library');
             }
           }}
@@ -101,17 +103,17 @@ export default function MyPlaylistPage() {
             tracks={p.tracks}
             context={ctx}
             extraMenu={(_t, i) => [
-              ...(i > 0 ? [{ label: 'Monter', icon: <ArrowUp />, onClick: () => lib.movePlaylistTrack(id, i, i - 1) }] : []),
-              ...(i < p.tracks.length - 1 ? [{ label: 'Descendre', icon: <ArrowDown />, onClick: () => lib.movePlaylistTrack(id, i, i + 1) }] : []),
-              removeEntry('Retirer de cette playlist', () => {
+              ...(i > 0 ? [{ label: t.menu.moveUp, icon: <ArrowUp />, onClick: () => lib.movePlaylistTrack(id, i, i - 1) }] : []),
+              ...(i < p.tracks.length - 1 ? [{ label: t.menu.moveDown, icon: <ArrowDown />, onClick: () => lib.movePlaylistTrack(id, i, i + 1) }] : []),
+              removeEntry(t.menu.removeFromPlaylist, () => {
                 lib.removeFromPlaylist(id, i);
-                toast('Titre retiré de la playlist');
+                toast(t.playlist.trackRemoved);
               }),
             ]}
           />
         ) : (
-          <Empty icon={<ListMusic size={36} />} title="Cette playlist est vide">
-            Faites un clic droit sur un titre (ou « … ») puis « Ajouter à une playlist ».
+          <Empty icon={<ListMusic size={36} />} title={t.myPlaylist.emptyTitle}>
+            {t.myPlaylist.emptyHint}
           </Empty>
         )}
       </div>

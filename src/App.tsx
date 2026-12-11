@@ -10,6 +10,7 @@ import { Spinner } from './components/States';
 import { Toasts } from './components/Toasts';
 import { TopBar } from './components/TopBar';
 import { VideoHost } from './components/VideoHost';
+import { useT } from './i18n';
 import { useEngine } from './lib/useEngine';
 import AlbumPage from './pages/Album';
 import ArtistPage from './pages/Artist';
@@ -54,13 +55,14 @@ export default function App() {
   const loaded = useLibrary((s) => s.loaded);
   const load = useLibrary((s) => s.load);
   const fullscreen = useUi((s) => s.fullscreen);
+  const t = useT();
   useEngine();
 
   useEffect(() => {
     load();
   }, [load]);
 
-  if (!loaded) return <Spinner label="Ouverture d'OpenSound…" />;
+  if (!loaded) return <Spinner label={t.app.opening} />;
 
   return (
     <div className="flex h-full flex-col">

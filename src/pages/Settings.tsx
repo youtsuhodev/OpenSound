@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
+import type { UiLanguage } from '../../shared/types';
+import { useT } from '../i18n';
 import { bridge } from '../lib/api';
 import { saveNow, useLibrary } from '../store/library';
 import { toast } from '../store/ui';
+
+/** Code renvoyé par le processus principal quand l'utilisateur ferme la boîte de dialogue. */
+const CANCELLED = 'cancelled';
 
 function Toggle({ label, desc, checked, onChange, testId }: { label: string; desc?: string; checked: boolean; onChange: (v: boolean) => void; testId?: string }) {
   return (
@@ -44,6 +49,8 @@ export default function SettingsPage() {
   const settings = useLibrary((s) => s.settings);
   const update = useLibrary((s) => s.updateSettings);
   const replace = useLibrary((s) => s.replace);
+  const t = useT();
+  const s = t.settings;
   const [info, setInfo] = useState<{ version: string; dataPath: string; electron: string }>();
   useEffect(() => {
     bridge().app.info().then(setInfo);
@@ -51,26 +58,43 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-3xl px-6 pb-12">
-      <h1 className="mb-6 font-display text-3xl font-bold">Réglages</h1>
+      <h1 className="mb-6 font-display text-3xl font-bold">{s.title}</h1>
 
-      <Section title="Lecture">
+      <Section title={s.playback}>
         <Toggle
           testId="toggle-autoplay"
-          label="Lecture automatique"
-          desc="Quand la file est terminée, continuer avec des titres similaires."
+          label={s.autoplay}
+          desc={s.autoplayDesc}
           checked={settings.autoplay}
           onChange={(v) => update({ autoplay: v })}
         />
       </Section>
 
-      <Section title="Contenu">
+      <Section title={s.language}>
         <label className="flex items-center justify-between gap-6 py-3">
           <span>
-            <span className="block text-sm font-semibold">Langue et pays des recommandations</span>
-            <span className="block text-sm text-muted">Change les sélections de l'accueil et la langue des résultats.</span>
+            <span className="block text-sm font-semibold">{s.uiLanguage}</span>
+            <span className="block text-sm text-muted">{s.uiLanguageDesc}</span>
           </span>
           <select
-            aria-label="Langue et pays"
+            data-testid="ui-language"
+            aria-label={s.uiLanguage}
+            value={settings.uiLanguage}
+            onChange={(e) => update({ uiLanguage: e.target.value as UiLanguage })}
+            className="rounded-md border border-line bg-panel px-3 py-2 text-sm outline-none focus:border-accent"
+          >
+            <option value="auto">{s.uiLanguageAuto}</option>
+            <option value="fr">Français</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <label className="flex items-center justify-between gap-6 py-3">
+          <span>
+            <span className="block text-sm font-semibold">{s.contentLocale}</span>
+            <span className="block text-sm text-muted">{s.contentLocaleDesc}</span>
+          </span>
+          <select
+            aria-label={s.contentLocaleLabel}
             value={`${settings.language}-${settings.region}`}
             onChange={(e) => {
               const l = LOCALES.find((x) => `${x.hl}-${x.gl}` === e.target.value)!;
@@ -87,58 +111,51 @@ export default function SettingsPage() {
         </label>
       </Section>
 
-      <Section title="Intégrations">
+      <Section title={s.integrations}>
         <Toggle
           testId="toggle-discord"
-          label="Statut Discord"
-          desc="Afficher le titre en cours sur votre profil Discord (Discord doit être ouvert)."
+          label={s.discord}
+          desc={s.discordDesc}
           checked={settings.discordRpc}
           onChange={(v) => update({ discordRpc: v })}
         />
       </Section>
 
-      <Section title="Mes données">
+      <Section title={s.data}>
         <div className="flex flex-wrap gap-2 py-3">
           <button
             onClick={async () => {
               await saveNow();
               const r = await bridge().library.export();
-              if (r.ok) toast(`Sauvegarde enregistrée : ${r.data}`);
-              else if (r.error !== 'annulé') toast(r.error, 'error');
+              if (r.ok) toast(s.exported(r.data));
+              else if (r.error !== CANCELLED) toast(r.error, 'error');
             }}
             className="rounded-full bg-fg px-4 py-1.5 text-sm font-semibold text-bg"
           >
-            Exporter ma bibliothèque
+            {s.export}
           </button>
           <button
             onClick={async () => {
               const r = await bridge().library.import();
               if (r.ok) {
                 replace(r.data);
-                toast('Bibliothèque importée');
-              } else if (r.error !== 'annulé') toast(r.error, 'error');
+                toast(s.imported);
+              } else if (r.error !== CANCELLED) toast(r.error, 'error');
             }}
             className="rounded-full border border-line px-4 py-1.5 text-sm font-semibold hover:border-fg"
           >
-            Importer une sauvegarde
+            {s.import}
           </button>
           <button onClick={() => bridge().app.openDataFolder()} className="rounded-full border border-line px-4 py-1.5 text-sm font-semibold hover:border-fg">
-            Ouvrir le dossier des données
+            {s.openFolder}
           </button>
         </div>
-        <p className="py-3 text-xs text-muted">Tout est enregistré sur cet ordinateur{info ? ` : ${info.dataPath}` : ''}. Aucun compte, aucune donnée envoyée ailleurs.</p>
+        <p className="py-3 text-xs text-muted">{s.storedLocally(info?.dataPath)}</p>
       </Section>
 
-      <Section title="Raccourcis clavier">
+      <Section title={s.shortcuts}>
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 py-3 text-sm">
-          {[
-            ['Espace', 'Lecture / pause'],
-            ['Ctrl + → / ←', 'Titre suivant / précédent'],
-            ['→ / ←', 'Avancer / reculer de 10 s'],
-            ['Ctrl + ↑ / ↓', 'Volume'],
-            ['Ctrl + K', 'Rechercher'],
-            ['Touches multimédia', 'Lecture, suivant, précédent'],
-          ].map(([k, v]) => (
+          {s.shortcutList.map(([k, v]) => (
             <div key={k} className="contents">
               <dt>
                 <kbd className="rounded bg-hover px-1.5 py-0.5 text-xs">{k}</kbd>
@@ -149,16 +166,13 @@ export default function SettingsPage() {
         </dl>
       </Section>
 
-      <Section title="À propos">
+      <Section title={s.about}>
         <div className="space-y-2 py-3 text-sm text-muted">
           <p>
             OpenSound {info?.version} · Electron {info?.electron}
           </p>
-          <p>
-            Usage personnel uniquement. La musique est lue avec le lecteur officiel de YouTube, qui doit rester visible ; les publicités éventuelles sont
-            celles de YouTube. Les catalogues et métadonnées viennent de YouTube Music, les paroles de LRCLIB.
-          </p>
-          <p>Ne pas revendre ni redistribuer cette application.</p>
+          <p>{s.aboutUsage}</p>
+          <p>{s.aboutRedistribute}</p>
         </div>
       </Section>
     </div>

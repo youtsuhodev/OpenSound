@@ -1,3 +1,4 @@
+import { getT } from '../i18n';
 import { useCallback, useEffect, useState } from 'react';
 
 /** Charge une donnée asynchrone avec états chargement / erreur / réessai. */
@@ -9,7 +10,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
     setState({ loading: true });
     fn().then(
       (data) => alive && setState({ data, loading: false }),
-      (e: Error) => alive && setState({ error: e.message || 'Erreur inconnue', loading: false }),
+      (e: Error) => alive && setState({ error: e.message || getT().common.unknownError, loading: false }),
     );
     return () => {
       alive = false;

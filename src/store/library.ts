@@ -2,6 +2,7 @@
 // Source de vérité dans l'interface ; sauvegardée sur disque par le processus principal.
 
 import { create } from 'zustand';
+import { getT, setUiLanguage } from '../i18n';
 import {
   DEFAULT_SETTINGS,
   type FollowedArtist,
@@ -86,7 +87,7 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   createPlaylist(name, tracks = []) {
     const id = uid();
     const now = Date.now();
-    const p: UserPlaylist = { id, name: name.trim() || 'Nouvelle playlist', tracks: tracks.map(slim), createdAt: now, updatedAt: now };
+    const p: UserPlaylist = { id, name: name.trim() || getT().playlist.newPlaylist, tracks: tracks.map(slim), createdAt: now, updatedAt: now };
     set((s) => ({ playlists: [p, ...s.playlists] }));
     return id;
   },
@@ -166,6 +167,11 @@ export function snapshot(s: LibraryState): LibraryData {
     player: s.player,
   };
 }
+
+// La langue de l'interface suit le réglage.
+useLibrary.subscribe((s, prev) => {
+  if (s.settings.uiLanguage !== prev.settings.uiLanguage || s.loaded !== prev.loaded) setUiLanguage(s.settings.uiLanguage);
+});
 
 /** Sauvegarde automatique à chaque modification (regroupée). */
 let saveTimer: ReturnType<typeof setTimeout> | undefined;

@@ -104,13 +104,38 @@ async function createWindow() {
 }
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
+
+// Textes affichés par le processus principal, dans la langue de l'interface.
+const MAIN_TEXT = {
+  fr: {
+    offline: 'Pas de connexion à Internet',
+    exportTitle: 'Exporter ma bibliothèque',
+    importTitle: 'Importer une sauvegarde',
+    backupFilter: 'Sauvegarde OpenSound',
+    backupFile: 'opensound-sauvegarde',
+  },
+  en: {
+    offline: 'No internet connection',
+    exportTitle: 'Export my library',
+    importTitle: 'Import a backup',
+    backupFilter: 'OpenSound backup',
+    backupFile: 'opensound-backup',
+  },
+};
+function mainText() {
+  const pref = library.get().settings.uiLanguage;
+  const lang = pref === 'fr' || pref === 'en' ? pref : app.getLocale().toLowerCase().startsWith('fr') ? 'fr' : 'en';
+  return MAIN_TEXT[lang];
+}
+/** Renvoyé quand l'utilisateur ferme une boîte de dialogue sans choisir. */
+const CANCELLED = 'cancelled';
 async function wrap<T>(fn: () => Promise<T>): Promise<Result<T>> {
   try {
     return { ok: true, data: await fn() };
   } catch (e) {
     const msg = (e as Error)?.message || String(e);
     const offline = /fetch failed|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN/i.test(msg);
-    return { ok: false, error: offline ? 'Pas de connexion à Internet' : msg };
+    return { ok: false, error: offline ? mainText().offline : msg };
   }
 }
 
@@ -137,20 +162,20 @@ function setupIpc() {
   });
   ipcMain.handle('library:export', async () => {
     const r = await dialog.showSaveDialog(win!, {
-      title: 'Exporter ma bibliothèque',
-      defaultPath: `opensound-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`,
-      filters: [{ name: 'Sauvegarde OpenSound', extensions: ['json'] }],
+      title: mainText().exportTitle,
+      defaultPath: `${mainText().backupFile}-${new Date().toISOString().slice(0, 10)}.json`,
+      filters: [{ name: mainText().backupFilter, extensions: ['json'] }],
     });
-    if (r.canceled || !r.filePath) return { ok: false, error: 'annulé' };
+    if (r.canceled || !r.filePath) return { ok: false, error: CANCELLED };
     return wrap(async () => (library.exportTo(r.filePath!), r.filePath!));
   });
   ipcMain.handle('library:import', async () => {
     const r = await dialog.showOpenDialog(win!, {
-      title: 'Importer une sauvegarde',
-      filters: [{ name: 'Sauvegarde OpenSound', extensions: ['json'] }],
+      title: mainText().importTitle,
+      filters: [{ name: mainText().backupFilter, extensions: ['json'] }],
       properties: ['openFile'],
     });
-    if (r.canceled || !r.filePaths[0]) return { ok: false, error: 'annulé' };
+    if (r.canceled || !r.filePaths[0]) return { ok: false, error: CANCELLED };
     return wrap(async () => library.importFrom(r.filePaths[0]));
   });
 

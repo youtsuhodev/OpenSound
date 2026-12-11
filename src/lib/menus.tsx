@@ -3,6 +3,7 @@ import { Disc3, Heart, HeartOff, ListEnd, ListPlus, ListStart, Mic2, Radio, Tras
 import type { NavigateFunction } from 'react-router-dom';
 import type { Track } from '../../shared/types';
 import type { MenuEntry } from '../components/ContextMenu';
+import { getT } from '../i18n';
 import { useLibrary } from '../store/library';
 import { usePlayer } from '../store/player';
 import { toast, useUi } from '../store/ui';
@@ -11,22 +12,24 @@ export function trackMenu(t: Track, navigate: NavigateFunction, extra: MenuEntry
   const lib = useLibrary.getState();
   const player = usePlayer.getState();
   const liked = lib.isLiked(t.videoId);
+  const m = getT().menu;
+  const likes = getT().likes;
   const entries: MenuEntry[] = [
-    { label: 'Lire ensuite', icon: <ListStart />, onClick: () => player.playNext([t]) },
-    { label: 'Ajouter à la file', icon: <ListEnd />, onClick: () => player.addToQueue([t]) },
-    { label: 'Lancer la radio du titre', icon: <Radio />, onClick: () => player.playRadio(t) },
+    { label: m.playNext, icon: <ListStart />, onClick: () => player.playNext([t]) },
+    { label: m.addToQueue, icon: <ListEnd />, onClick: () => player.addToQueue([t]) },
+    { label: m.startRadio, icon: <Radio />, onClick: () => player.playRadio(t) },
     { separator: true },
     {
-      label: liked ? 'Retirer des titres likés' : 'Ajouter aux titres likés',
+      label: liked ? likes.remove : likes.add,
       icon: liked ? <HeartOff /> : <Heart />,
-      onClick: () => toast(useLibrary.getState().toggleLike(t) ? 'Ajouté aux titres likés' : 'Retiré des titres likés'),
+      onClick: () => toast(useLibrary.getState().toggleLike(t) ? likes.added : likes.removed),
     },
-    { label: 'Ajouter à une playlist…', icon: <ListPlus />, onClick: () => useUi.getState().openAddToPlaylist([t]) },
+    { label: m.addToPlaylist, icon: <ListPlus />, onClick: () => useUi.getState().openAddToPlaylist([t]) },
   ];
   const artist = t.artists.find((a) => a.id);
   if (artist || t.album?.id) entries.push({ separator: true });
-  if (artist) entries.push({ label: `Voir l'artiste (${artist.name})`, icon: <Mic2 />, onClick: () => navigate(`/artist/${artist.id}`) });
-  if (t.album?.id) entries.push({ label: "Voir l'album", icon: <Disc3 />, onClick: () => navigate(`/album/${t.album!.id}`) });
+  if (artist) entries.push({ label: m.goToArtist(artist.name), icon: <Mic2 />, onClick: () => navigate(`/artist/${artist.id}`) });
+  if (t.album?.id) entries.push({ label: m.goToAlbum, icon: <Disc3 />, onClick: () => navigate(`/album/${t.album!.id}`) });
   if (extra.length) entries.push({ separator: true }, ...extra);
   return entries;
 }

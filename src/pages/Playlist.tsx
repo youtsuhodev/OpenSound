@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { CollectionHeader, IconAction, PlayButton, ShuffleAction } from '../components/Header';
 import { ErrorState, RowsSkeleton } from '../components/States';
 import { TrackList } from '../components/TrackList';
+import { useT } from '../i18n';
 import { ytm } from '../lib/api';
 import { formatTotal } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
@@ -17,16 +18,17 @@ export default function PlaylistPage() {
   const toggleSaved = useLibrary((s) => s.toggleSaved);
   const player = usePlayer.getState();
   const link = `/playlist/${id}`;
+  const t = useT();
 
   if (loading) return <RowsSkeleton rows={10} />;
-  if (error || !p) return <ErrorState message={`Playlist introuvable : ${error}`} onRetry={retry} />;
-  const ctx = { label: `Playlist · ${p.title}`, link };
+  if (error || !p) return <ErrorState message={t.collection.playlistNotFound(error || '')} onRetry={retry} />;
+  const ctx = { label: t.context.playlist(p.title), link };
 
   return (
     <div className="pb-10">
       <CollectionHeader
         cover={p.thumbnail}
-        eyebrow="Playlist"
+        eyebrow={t.kinds.playlist}
         title={p.title}
         description={p.description}
         meta={
@@ -41,27 +43,27 @@ export default function PlaylistPage() {
         <ShuffleAction onClick={() => player.playTracks(p.tracks, 0, { context: ctx, shuffle: true })} />
         <IconAction
           testId="save-collection"
-          label={saved ? 'Retirer de la bibliothèque' : 'Enregistrer dans la bibliothèque'}
+          label={saved ? t.collection.unsave : t.collection.save}
           active={saved}
           onClick={() =>
             toast(
               toggleSaved({ kind: 'playlist', id, title: p.title, subtitle: p.author, thumbnail: p.thumbnail })
-                ? 'Playlist enregistrée dans la bibliothèque'
-                : 'Playlist retirée de la bibliothèque',
+                ? t.collection.playlistSaved
+                : t.collection.playlistRemoved,
             )
           }
         >
           <Bookmark size={24} fill={saved ? 'currentColor' : 'none'} />
         </IconAction>
-        <IconAction label="Ajouter tout à la file" onClick={() => player.addToQueue(p.tracks)}>
+        <IconAction label={t.menu.addAllToQueue} onClick={() => player.addToQueue(p.tracks)}>
           <ListEnd size={24} />
         </IconAction>
-        <IconAction label="Copier dans une de mes playlists" onClick={() => useUi.getState().openAddToPlaylist(p.tracks)}>
+        <IconAction label={t.collection.copyToMine} onClick={() => useUi.getState().openAddToPlaylist(p.tracks)}>
           <ListPlus size={24} />
         </IconAction>
       </div>
       <div className="px-4">
-        {p.tracks.length ? <TrackList tracks={p.tracks} context={ctx} /> : <p className="px-2 text-sm text-muted">Cette playlist est vide.</p>}
+        {p.tracks.length ? <TrackList tracks={p.tracks} context={ctx} /> : <p className="px-2 text-sm text-muted">{t.collection.emptyPlaylist}</p>}
       </div>
     </div>
   );

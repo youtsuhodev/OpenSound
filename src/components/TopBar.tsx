@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useT } from '../i18n';
 import { ytm } from '../lib/api';
 
 export function TopBar() {
@@ -13,6 +14,7 @@ export function TopBar() {
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(-1);
   const input = useRef<HTMLInputElement>(null);
+  const t = useT();
 
   useEffect(() => {
     setValue(urlQuery);
@@ -60,10 +62,10 @@ export function TopBar() {
   return (
     <header className="flex h-16 shrink-0 items-center gap-3 px-6">
       <div className="flex gap-2">
-        <button aria-label="Page précédente" onClick={() => navigate(-1)} className="rounded-full bg-black/40 p-1.5 text-muted hover:text-fg">
+        <button aria-label={t.topbar.back} onClick={() => navigate(-1)} className="rounded-full bg-black/40 p-1.5 text-muted hover:text-fg">
           <ChevronLeft size={20} />
         </button>
-        <button aria-label="Page suivante" onClick={() => navigate(1)} className="rounded-full bg-black/40 p-1.5 text-muted hover:text-fg">
+        <button aria-label={t.topbar.forward} onClick={() => navigate(1)} className="rounded-full bg-black/40 p-1.5 text-muted hover:text-fg">
           <ChevronRight size={20} />
         </button>
       </div>
@@ -99,12 +101,12 @@ export function TopBar() {
                 input.current?.blur();
               }
             }}
-            placeholder="Titres, artistes, albums, playlists…"
-            aria-label="Rechercher"
+            placeholder={t.topbar.placeholder}
+            aria-label={t.topbar.search}
             className="w-full rounded-full border border-transparent bg-raised py-2.5 pl-10 pr-9 text-sm outline-none placeholder:text-faint hover:bg-hover focus:border-line focus:bg-hover"
           />
           {value && (
-            <button type="button" aria-label="Effacer" onClick={() => (setValue(''), input.current?.focus())} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-fg">
+            <button type="button" aria-label={t.topbar.clear} onClick={() => (setValue(''), input.current?.focus())} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-fg">
               <X size={16} />
             </button>
           )}

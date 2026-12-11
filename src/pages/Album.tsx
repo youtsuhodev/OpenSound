@@ -4,6 +4,7 @@ import { CollectionHeader, IconAction, PlayButton, ShuffleAction } from '../comp
 import { ShelfRow } from '../components/MediaCard';
 import { ErrorState, RowsSkeleton } from '../components/States';
 import { TrackList } from '../components/TrackList';
+import { useT } from '../i18n';
 import { ytm } from '../lib/api';
 import { formatTotal } from '../lib/format';
 import { openMenuAt } from '../lib/menus';
@@ -19,16 +20,17 @@ export default function AlbumPage() {
   const toggleSaved = useLibrary((s) => s.toggleSaved);
   const player = usePlayer.getState();
   const link = `/album/${id}`;
+  const t = useT();
 
   if (loading) return <RowsSkeleton rows={10} />;
-  if (error || !a) return <ErrorState message={`Album introuvable : ${error}`} onRetry={retry} />;
-  const ctx = { label: `Album · ${a.title}`, link };
+  if (error || !a) return <ErrorState message={t.collection.albumNotFound(error || '')} onRetry={retry} />;
+  const ctx = { label: t.context.album(a.title), link };
 
   return (
     <div className="pb-10">
       <CollectionHeader
         cover={a.thumbnail}
-        eyebrow={a.kindLabel || 'Album'}
+        eyebrow={a.kindLabel || t.kinds.album}
         title={a.title}
         meta={
           <>
@@ -53,24 +55,24 @@ export default function AlbumPage() {
         <ShuffleAction onClick={() => player.playTracks(a.tracks, 0, { context: ctx, shuffle: true })} />
         <IconAction
           testId="save-collection"
-          label={saved ? 'Retirer de la bibliothèque' : 'Enregistrer dans la bibliothèque'}
+          label={saved ? t.collection.unsave : t.collection.save}
           active={saved}
           onClick={() =>
             toast(
               toggleSaved({ kind: 'album', id, title: a.title, subtitle: a.artists.map((x) => x.name).join(', '), thumbnail: a.thumbnail })
-                ? 'Album enregistré dans la bibliothèque'
-                : 'Album retiré de la bibliothèque',
+                ? t.collection.albumSaved
+                : t.collection.albumRemoved,
             )
           }
         >
           <Bookmark size={24} fill={saved ? 'currentColor' : 'none'} />
         </IconAction>
         <IconAction
-          label="Plus d'options"
+          label={t.common.moreOptions}
           onClick={(e) =>
             openMenuAt(e, [
-              { label: 'Ajouter tout à la file', icon: <ListEnd />, onClick: () => player.addToQueue(a.tracks) },
-              { label: 'Ajouter tout à une playlist…', icon: <ListPlus />, onClick: () => useUi.getState().openAddToPlaylist(a.tracks) },
+              { label: t.menu.addAllToQueue, icon: <ListEnd />, onClick: () => player.addToQueue(a.tracks) },
+              { label: t.menu.addAllToPlaylist, icon: <ListPlus />, onClick: () => useUi.getState().openAddToPlaylist(a.tracks) },
             ])
           }
         >

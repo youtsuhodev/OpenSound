@@ -1,6 +1,8 @@
 // Pilotage du lecteur YouTube officiel (IFrame Player API).
 // https://developers.google.com/youtube/iframe_api_reference
 
+import { getT } from '../i18n';
+
 interface YTPlayer {
   loadVideoById(o: { videoId: string; startSeconds?: number }): void;
   cueVideoById(o: { videoId: string; startSeconds?: number }): void;
@@ -28,14 +30,6 @@ declare global {
 
 export const STATE = { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 } as const;
 
-export const ERROR_TEXT: Record<number, string> = {
-  2: 'Identifiant de vidéo invalide',
-  5: 'Lecture impossible dans le lecteur intégré',
-  100: 'Vidéo introuvable ou privée',
-  101: "L'ayant droit n'autorise pas la lecture intégrée",
-  150: "L'ayant droit n'autorise pas la lecture intégrée",
-  153: 'Configuration du lecteur refusée par YouTube',
-};
 
 export interface PlayerEvents {
   onState(state: number): void;
@@ -58,7 +52,7 @@ function loadApi(): Promise<void> {
       s.async = true;
       s.onerror = () => {
         apiPromise = null;
-        reject(new Error('Impossible de charger le lecteur YouTube (connexion ?)'));
+        reject(new Error(getT().ytLoadFailed));
       };
       document.head.appendChild(s);
     });

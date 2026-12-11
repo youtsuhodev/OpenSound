@@ -2,6 +2,7 @@ import { Heart } from 'lucide-react';
 import { CollectionHeader, PlayButton, ShuffleAction } from '../components/Header';
 import { Empty } from '../components/States';
 import { TrackList } from '../components/TrackList';
+import { useT } from '../i18n';
 import { formatTotal } from '../lib/format';
 import { removeEntry } from '../lib/menus';
 import { useLibrary } from '../store/library';
@@ -11,7 +12,8 @@ export default function LikedPage() {
   const liked = useLibrary((s) => s.liked);
   const toggleLike = useLibrary((s) => s.toggleLike);
   const player = usePlayer.getState();
-  const ctx = { label: 'Titres likés', link: '/liked' };
+  const t = useT();
+  const ctx = { label: t.nav.liked, link: '/liked' };
   return (
     <div className="pb-10">
       <CollectionHeader
@@ -20,8 +22,8 @@ export default function LikedPage() {
             <Heart size={72} fill="currentColor" />
           </div>
         }
-        eyebrow="Playlist"
-        title="Titres likés"
+        eyebrow={t.kinds.playlist}
+        title={t.nav.liked}
         meta={formatTotal(liked)}
       />
       <div className="flex items-center gap-3 px-6 pb-4">
@@ -30,10 +32,10 @@ export default function LikedPage() {
       </div>
       <div className="px-4">
         {liked.length ? (
-          <TrackList tracks={liked} context={ctx} extraMenu={(t) => [removeEntry('Retirer des titres likés', () => toggleLike(t))]} />
+          <TrackList tracks={liked} context={ctx} extraMenu={(track) => [removeEntry(t.likes.remove, () => toggleLike(track))]} />
         ) : (
-          <Empty icon={<Heart size={36} />} title="Aucun titre liké pour l'instant">
-            Cliquez sur le cœur à côté d'un titre pour le retrouver ici.
+          <Empty icon={<Heart size={36} />} title={t.liked.emptyTitle}>
+            {t.liked.emptyHint}
           </Empty>
         )}
       </div>

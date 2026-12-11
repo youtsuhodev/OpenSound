@@ -4,12 +4,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import type { MediaItem, Shelf } from '../../shared/types';
 import { openMenuAt, trackMenu } from '../lib/menus';
 import { itemRoute, playItem } from '../lib/play';
+import { useT } from '../i18n';
 import { Cover } from './Cover';
-
-const KIND_LABEL: Record<string, string> = { album: 'Album', single: 'Single', artist: 'Artiste', playlist: 'Playlist', song: 'Titre', video: 'Clip' };
 
 export function MediaCard({ item }: { item: MediaItem }) {
   const navigate = useNavigate();
+  const t = useT();
   const route = itemRoute(item);
   const round = item.kind === 'artist';
   const open = () => (route ? navigate(route) : playItem(item));
@@ -24,7 +24,7 @@ export function MediaCard({ item }: { item: MediaItem }) {
       <div className="relative">
         <Cover src={item.thumbnail} size={160} round={round} className="aspect-square w-full shadow-lg shadow-black/40" />
         <button
-          aria-label={`Lire ${item.title}`}
+          aria-label={t.common.playItem(item.title)}
           onClick={(e) => {
             e.stopPropagation();
             playItem(item);
@@ -37,7 +37,7 @@ export function MediaCard({ item }: { item: MediaItem }) {
       <div className={`mt-3 truncate font-semibold text-[15px] ${round ? 'text-center' : ''}`} title={item.title}>
         {item.title}
       </div>
-      <div className={`mt-0.5 line-clamp-2 text-[13px] text-muted ${round ? 'text-center' : ''}`}>{item.subtitle || KIND_LABEL[item.kind]}</div>
+      <div className={`mt-0.5 line-clamp-2 text-[13px] text-muted ${round ? 'text-center' : ''}`}>{item.subtitle || t.kinds[item.kind]}</div>
     </div>
   );
 }
@@ -45,6 +45,7 @@ export function MediaCard({ item }: { item: MediaItem }) {
 /** Rayon horizontal défilant avec flèches. */
 export function ShelfRow({ shelf }: { shelf: Shelf }) {
   const ref = useRef<HTMLDivElement>(null);
+  const t = useT();
   const scroll = (dir: number) => ref.current?.scrollBy({ left: dir * (ref.current.clientWidth - 120), behavior: 'smooth' });
   return (
     <section className="mb-8" data-testid="shelf">
@@ -60,13 +61,13 @@ export function ShelfRow({ shelf }: { shelf: Shelf }) {
               }
               className="mr-2 text-sm font-semibold text-muted hover:text-fg hover:underline"
             >
-              Tout afficher
+              {t.common.showAll}
             </Link>
           )}
-          <button aria-label="Défiler vers la gauche" onClick={() => scroll(-1)} className="rounded-full p-1.5 text-muted hover:bg-raised hover:text-fg">
+          <button aria-label={t.common.scrollLeft} onClick={() => scroll(-1)} className="rounded-full p-1.5 text-muted hover:bg-raised hover:text-fg">
             <ChevronLeft size={18} />
           </button>
-          <button aria-label="Défiler vers la droite" onClick={() => scroll(1)} className="rounded-full p-1.5 text-muted hover:bg-raised hover:text-fg">
+          <button aria-label={t.common.scrollRight} onClick={() => scroll(1)} className="rounded-full p-1.5 text-muted hover:bg-raised hover:text-fg">
             <ChevronRight size={18} />
           </button>
         </div>

@@ -2,6 +2,7 @@ import { GripVertical, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Lyrics, Track } from '../../shared/types';
+import { useT } from '../i18n';
 import { getLyrics } from '../lib/api';
 import { artistNames } from '../lib/format';
 import { openMenuAt, removeEntry, trackMenu } from '../lib/menus';
@@ -16,6 +17,7 @@ function QueueItem({ track, index, current, onDragStart, onDrop }: { track: Trac
   const p = usePlayer.getState();
   const isPlaying = usePlayer((s) => s.isPlaying);
   const [over, setOver] = useState(false);
+  const t = useT();
   return (
     <div
       data-testid="queue-item"
@@ -30,11 +32,11 @@ function QueueItem({ track, index, current, onDragStart, onDrop }: { track: Trac
         setOver(false);
         onDrop();
       }}
-      onContextMenu={(e) => openMenuAt(e, trackMenu(track, navigate, current ? [] : [removeEntry('Retirer de la file', () => p.removeFromQueue(index))]))}
+      onContextMenu={(e) => openMenuAt(e, trackMenu(track, navigate, current ? [] : [removeEntry(t.menu.removeFromQueue, () => p.removeFromQueue(index))]))}
       className={`group flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-hover ${over ? 'ring-1 ring-accent' : ''}`}
     >
       {!current && <GripVertical size={14} className="shrink-0 cursor-grab text-faint opacity-0 group-hover:opacity-100" />}
-      <button onClick={() => p.jumpTo(index)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Lire ${track.title}`}>
+      <button onClick={() => p.jumpTo(index)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={t.common.playItem(track.title)}>
         <Cover src={track.thumbnail} size={40} className="size-10" />
         <div className="min-w-0 flex-1">
           <div className={`truncate text-sm ${current ? 'text-accent' : ''}`}>{track.title}</div>
@@ -43,7 +45,7 @@ function QueueItem({ track, index, current, onDragStart, onDrop }: { track: Trac
       </button>
       {current && isPlaying && <Equalizer />}
       {!current && (
-        <button aria-label={`Retirer ${track.title} de la file`} onClick={() => p.removeFromQueue(index)} className="p-1 text-muted opacity-0 hover:text-fg group-hover:opacity-100">
+        <button aria-label={t.queue.removeTrack(track.title)} onClick={() => p.removeFromQueue(index)} className="p-1 text-muted opacity-0 hover:text-fg group-hover:opacity-100">
           <X size={15} />
         </button>
       )}
@@ -58,20 +60,21 @@ function QueueView() {
   const radioLoading = usePlayer((s) => s.radioLoading);
   const p = usePlayer.getState();
   const dragFrom = useRef<number | null>(null);
+  const t = useT();
   const upcoming = queue.slice(index + 1);
 
-  if (index < 0) return <p className="px-4 py-8 text-center text-sm text-muted">La file est vide. Lancez un titre pour commencer.</p>;
+  if (index < 0) return <p className="px-4 py-8 text-center text-sm text-muted">{t.queue.empty}</p>;
   return (
     <div className="px-2 pb-4" data-testid="queue">
-      <h3 className="px-2 pb-1 pt-3 text-xs font-semibold uppercase text-faint">En cours</h3>
+      <h3 className="px-2 pb-1 pt-3 text-xs font-semibold uppercase text-faint">{t.queue.nowPlaying}</h3>
       <QueueItem track={queue[index]} index={index} current onDragStart={() => {}} onDrop={() => {}} />
       <div className="flex items-center justify-between px-2 pb-1 pt-4">
         <h3 className="text-xs font-semibold uppercase text-faint">
-          À suivre{context && <span className="normal-case font-normal"> · {context.link ? <Link to={context.link} className="hover:underline">{context.label}</Link> : context.label}</span>}
+          {t.queue.upNext}{context && <span className="normal-case font-normal"> · {context.link ? <Link to={context.link} className="hover:underline">{context.label}</Link> : context.label}</span>}
         </h3>
         {upcoming.length > 0 && (
           <button onClick={p.clearUpcoming} className="text-xs font-semibold text-muted hover:text-fg">
-            Vider
+            {t.queue.clear}
           </button>
         )}
       </div>
@@ -91,8 +94,8 @@ function QueueView() {
           />
         );
       })}
-      {!upcoming.length && !radioLoading && <p className="px-2 py-3 text-sm text-muted">Rien à suivre.</p>}
-      {radioLoading && <p className="px-2 py-3 text-sm text-muted">Recherche de titres similaires…</p>}
+      {!upcoming.length && !radioLoading && <p className="px-2 py-3 text-sm text-muted">{t.queue.nothing}</p>}
+      {radioLoading && <p className="px-2 py-3 text-sm text-muted">{t.queue.radioLoading}</p>}
     </div>
   );
 }
@@ -104,6 +107,7 @@ export function LyricsView({ large = false }: { large?: boolean }) {
   const [state, setState] = useState<{ id?: string; lyrics?: Lyrics | null; loading: boolean; error?: string }>({ loading: false });
   const box = useRef<HTMLDivElement>(null);
   const userScrolled = useRef(0);
+  const t = useT();
 
   useEffect(() => {
     if (!track) return;
@@ -135,12 +139,12 @@ export function LyricsView({ large = false }: { large?: boolean }) {
     el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [active]);
 
-  if (!track) return <p className="px-4 py-8 text-center text-sm text-muted">Lancez un titre pour voir ses paroles.</p>;
-  if (state.loading) return <p className="px-4 py-8 text-center text-sm text-muted">Recherche des paroles…</p>;
-  if (state.error) return <p className="px-4 py-8 text-center text-sm text-muted">Paroles indisponibles : {state.error}</p>;
+  if (!track) return <p className="px-4 py-8 text-center text-sm text-muted">{t.lyrics.noTrack}</p>;
+  if (state.loading) return <p className="px-4 py-8 text-center text-sm text-muted">{t.lyrics.loading}</p>;
+  if (state.error) return <p className="px-4 py-8 text-center text-sm text-muted">{t.lyrics.unavailable(state.error)}</p>;
   const l = state.lyrics;
   if (!l || (!l.synced?.length && !l.plain)) {
-    return <p className="px-4 py-8 text-center text-sm text-muted" data-testid="lyrics-none">{l?.instrumental ? 'Titre instrumental.' : 'Aucunes paroles trouvées pour ce titre.'}</p>;
+    return <p className="px-4 py-8 text-center text-sm text-muted" data-testid="lyrics-none">{l?.instrumental ? t.lyrics.instrumental : t.lyrics.none}</p>;
   }
 
   const size = large ? 'text-3xl leading-snug' : 'text-lg leading-snug';
@@ -163,7 +167,7 @@ export function LyricsView({ large = false }: { large?: boolean }) {
               {line || ' '}
             </p>
           ))}
-      <p className="mt-6 text-xs font-normal text-faint">Paroles : {l.source}</p>
+      <p className="mt-6 text-xs font-normal text-faint">{t.lyrics.source(l.source)}</p>
     </div>
   );
 }
@@ -173,6 +177,7 @@ export function RightPanel() {
   const panel = useUi((s) => s.panel);
   const setPanel = useUi((s) => s.setPanel);
   const fullscreen = useUi((s) => s.fullscreen);
+  const t = useT();
   if (!track || fullscreen) return null;
   return (
     <aside data-testid="right-panel" className="flex w-[340px] shrink-0 flex-col overflow-hidden border-l border-line bg-panel">
@@ -193,7 +198,7 @@ export function RightPanel() {
             onClick={() => setPanel(k)}
             className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold ${panel === k ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'}`}
           >
-            {k === 'queue' ? "File d'attente" : 'Paroles'}
+            {k === 'queue' ? t.player.queue : t.player.lyrics}
           </button>
         ))}
       </div>

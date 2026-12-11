@@ -2,6 +2,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { CardGrid } from '../components/MediaCard';
 import { ErrorState, Spinner } from '../components/States';
 import { TrackList } from '../components/TrackList';
+import { useT } from '../i18n';
 import { ytm } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 
@@ -9,10 +10,11 @@ import { useAsync } from '../lib/useAsync';
 export default function ShelfPage() {
   const { id = '' } = useParams();
   const [params] = useSearchParams();
+  const t = useT();
   const title = params.get('title') || '';
   const { data, error, loading, retry } = useAsync(() => ytm.shelf(id, params.get('params') || undefined), [id, params.get('params')]);
   if (loading) return <Spinner />;
-  if (error || !data) return <ErrorState message={`Chargement impossible : ${error}`} onRetry={retry} />;
+  if (error || !data) return <ErrorState message={t.shelf.loadFailed(error || '')} onRetry={retry} />;
   const items = data.flatMap((s) => s.items);
   const tracks = items.filter((i) => i.track).map((i) => i.track!);
   const others = items.filter((i) => !i.track);

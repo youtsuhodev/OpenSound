@@ -5,7 +5,8 @@ import type { RepeatMode, Track } from '../../shared/types';
 import { bridge, ytm } from '../lib/api';
 import { artistNames } from '../lib/format';
 import * as Q from '../lib/queue';
-import { ERROR_TEXT, STATE, yt } from '../lib/ytplayer';
+import { STATE, yt } from '../lib/ytplayer';
+import { getT } from '../i18n';
 import { useLibrary } from './library';
 import { toast } from './ui';
 
@@ -128,24 +129,24 @@ export const usePlayer = create<PlayerState>((set, get) => {
     },
 
     async playRadio(t) {
-      get().playTracks([t], 0, { context: { label: `Radio · ${t.title}` } });
+      get().playTracks([t], 0, { context: { label: getT().context.radio(t.title) } });
       try {
         const radio = await ytm.upNext(t.videoId);
         // On garde le titre lancé en premier, puis la radio
         const rest = radio.filter((x) => x.videoId !== t.videoId);
         if (get().current()?.videoId === t.videoId) set((s) => Q.append(Q.clearUpcoming(s), rest));
       } catch (e) {
-        toast(`Radio indisponible : ${(e as Error).message}`, 'error');
+        toast(getT().player.radioUnavailable((e as Error).message), 'error');
       }
     },
 
     async playPlaylistId(playlistId, context, shuffle, videoId) {
       try {
         const tracks = await ytm.upNext(videoId, playlistId);
-        if (!tracks.length) throw new Error('liste vide');
+        if (!tracks.length) throw new Error(getT().player.emptyList);
         get().playTracks(tracks, 0, { context, shuffle });
       } catch (e) {
-        toast(`Lecture impossible : ${(e as Error).message}`, 'error');
+        toast(getT().player.playFailed((e as Error).message), 'error');
       }
     },
 
@@ -153,14 +154,14 @@ export const usePlayer = create<PlayerState>((set, get) => {
       const wasEmpty = get().index < 0;
       set((s) => Q.insertNext(s, tracks));
       if (wasEmpty) loadCurrent(true);
-      toast(tracks.length > 1 ? `${tracks.length} titres lus ensuite` : `« ${tracks[0].title} » sera lu ensuite`);
+      toast(tracks.length > 1 ? getT().player.playNextMany(tracks.length) : getT().player.playNextOne(tracks[0].title));
     },
 
     addToQueue(tracks) {
       const wasEmpty = get().index < 0;
       set((s) => Q.append(s, tracks));
       if (wasEmpty) loadCurrent(true);
-      toast(tracks.length > 1 ? `${tracks.length} titres ajoutés à la file` : `« ${tracks[0].title} » ajouté à la file`);
+      toast(tracks.length > 1 ? getT().player.queuedMany(tracks.length) : getT().player.queuedOne(tracks[0].title));
     },
 
     removeFromQueue(i) {
@@ -318,7 +319,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
           /* on passe au suivant */
         }
       }
-      toast(`« ${t.title} » : ${ERROR_TEXT[code] || `erreur ${code}`}. Titre suivant.`, 'error');
+      toast(getT().player.trackError(t.title, getT().ytErrors[code] || getT().player.errorCode(code)), 'error');
       if (get().index < get().queue.length - 1 || useLibrary.getState().settings.autoplay) get().next(false);
       else set({ isPlaying: false, buffering: false });
     },
@@ -348,7 +349,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
         if (stalled > STALL_SKIP_MS) {
           watch.progressAt = now;
           console.debug('[yt] bloqué, titre suivant', s.current()?.videoId);
-          toast(`« ${s.current()?.title} » ne se lance pas. Titre suivant.`, 'error');
+          toast(getT().player.trackStuck(s.current()?.title || ''), 'error');
           get().next(false);
         } else if (stalled > STALL_RETRY_MS && !watch.retried) {
           // Chargement figé (souvent après un saut) : on recharge la vidéo

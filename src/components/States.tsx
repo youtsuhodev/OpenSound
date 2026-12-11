@@ -1,22 +1,25 @@
 import { RefreshCw, WifiOff } from 'lucide-react';
+import { useT } from '../i18n';
 
-export function Spinner({ label = 'Chargement…' }: { label?: string }) {
+export function Spinner({ label }: { label?: string }) {
+  const t = useT();
   return (
     <div className="flex items-center justify-center gap-3 py-16 text-muted" role="status">
       <span className="size-5 rounded-full border-2 border-line border-t-accent animate-spin" />
-      <span className="text-sm">{label}</span>
+      <span className="text-sm">{label || t.common.loading}</span>
     </div>
   );
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const t = useT();
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
       <WifiOff className="text-faint" size={32} />
       <p className="text-muted max-w-sm text-sm">{message}</p>
       {onRetry && (
         <button onClick={onRetry} className="mt-1 inline-flex items-center gap-2 rounded-full bg-raised hover:bg-hover px-4 py-2 text-sm">
-          <RefreshCw size={14} /> Réessayer
+          <RefreshCw size={14} /> {t.common.retry}
         </button>
       )}
     </div>

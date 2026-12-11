@@ -134,10 +134,14 @@ export interface HistoryEntry {
 
 export type RepeatMode = 'off' | 'all' | 'one';
 
+/** Langue de l'interface : 'auto' suit la langue du système. */
+export type UiLanguage = 'auto' | 'fr' | 'en';
+
 export interface Settings {
   volume: number; // 0..1
   autoplay: boolean; // continuer avec une radio quand la file est finie
   discordRpc: boolean;
+  uiLanguage: UiLanguage;
   language: string; // hl YouTube Music
   region: string; // gl YouTube Music
 }
@@ -167,6 +171,7 @@ export const DEFAULT_SETTINGS: Settings = {
   volume: 0.8,
   autoplay: true,
   discordRpc: false,
+  uiLanguage: 'auto',
   language: 'fr',
   region: 'FR',
 };

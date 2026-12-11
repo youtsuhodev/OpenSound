@@ -47,6 +47,14 @@ YouTube changes its API responses often. When a parser breaks, refresh the fixtu
 - Keep `electron/ytm-parse.ts` pure and covered by fixture-based tests.
 - Keep queue logic in `src/lib/queue.ts` pure and unit-tested.
 - Types used by both the main process and the UI go in `shared/types.ts`.
+- No hardcoded UI text: add every string to both `src/i18n/fr.ts` and `src/i18n/en.ts`, then read it with `useT()` in components or `getT()` elsewhere. TypeScript fails if `en.ts` is missing a key.
+
+## Adding a language
+
+1. Copy `src/i18n/en.ts` to a new file (for example `de.ts`) and translate every value.
+2. Register it in `src/i18n/index.ts` (the `Lang` type, `dictionaries` and `resolveLang`).
+3. Add it to `UiLanguage` in `shared/types.ts` and to the language picker in `src/pages/Settings.tsx`.
+4. Translate the few main-process strings in `MAIN_TEXT` in `electron/main.ts`.
 
 ## Releases
 

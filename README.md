@@ -26,6 +26,7 @@ Search anything, build playlists, follow synced lyrics, and let the radio take o
 - **Self-healing playback**: if a track can't be embedded, OpenSound finds another version of the same song. If playback stalls, it recovers on its own.
 - **Backup and restore** your whole library as a single JSON file.
 - **Discord Rich Presence**, if you want it.
+- **English and French interface**, following your system language or picked in Settings.
 
 <table>
   <tr>
@@ -64,7 +65,7 @@ npm start
 | `npm run pack` | Build a standalone app in `release/` |
 | `npx electron-builder` | Build an installer for your OS in `release/` (after `npm run build`) |
 
-Your data lives in a single `library.json` file in the app's user data folder: `%APPDATA%/opensound` on Windows. It is written atomically with a `.bak` copy. The **Réglages → Ouvrir le dossier des données** button (UI is in French for now) takes you straight there.
+Your data lives in a single `library.json` file in the app's user data folder: `%APPDATA%/opensound` on Windows. It is written atomically with a `.bak` copy. The **Settings → Open data folder** button takes you straight there.
 
 ## 🧠 How it works
 
@@ -119,7 +120,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and the release process.
 
 Not sure where to start? Any of these would make a great first PR:
 
-- 🌍 **Internationalization**: the UI is in French today. Add an i18n layer and an English translation.
+- 🌍 **More languages**: the UI is available in English and French. Add a new language in `src/i18n/`.
 - 🔑 **"Sign in to YouTube"**: share a YouTube session with the player, so Premium subscribers get ad-free playback and personalized recommendations.
 - 🎨 **App icon and themes**: a proper `.ico`/`.icns` icon, a light theme, accent color picker.
 - 🐧 **macOS and Linux builds**: test the app there and add electron-builder targets.

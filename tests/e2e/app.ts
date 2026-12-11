@@ -14,7 +14,8 @@ export interface Launched {
 export async function launch(dataDir?: string): Promise<Launched> {
   const dir = dataDir || fs.mkdtempSync(path.join(os.tmpdir(), 'opensound-e2e-'));
   const app = await electron.launch({
-    args: ['--mute-audio', path.join(__dirname, '..', '..')], // aucun son pendant les tests
+    // aucun son pendant les tests ; interface en français (les scénarios cherchent des textes français)
+    args: ['--mute-audio', '--lang=fr', path.join(__dirname, '..', '..')],
     env: { ...process.env, OPENSOUND_USER_DATA: dir, OPENSOUND_DEV: '' },
   });
   const page = await app.firstWindow();

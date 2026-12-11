@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useT } from '../i18n';
 import { formatTime } from '../lib/format';
 import { openMenuAt, trackMenu } from '../lib/menus';
 import { usePlayer } from '../store/player';
@@ -44,6 +45,7 @@ function SeekBar() {
   const duration = usePlayer((s) => s.duration);
   const seek = usePlayer((s) => s.seek);
   const [drag, setDrag] = useState<number | null>(null);
+  const t = useT();
   const value = drag ?? position;
   const pct = duration ? (value / duration) * 100 : 0;
   return (
@@ -51,7 +53,7 @@ function SeekBar() {
       <span className="w-10 text-right" data-testid="position">{formatTime(value)}</span>
       <input
         type="range"
-        aria-label="Position dans le titre"
+        aria-label={t.player.seek}
         className="slider flex-1"
         min={0}
         max={duration || 1}
@@ -79,16 +81,17 @@ function VolumeControl() {
   const muted = usePlayer((s) => s.muted);
   const setVolume = usePlayer((s) => s.setVolume);
   const toggleMute = usePlayer((s) => s.toggleMute);
+  const t = useT();
   const v = muted ? 0 : volume;
   const Icon = v === 0 ? VolumeX : v < 0.5 ? Volume1 : Volume2;
   return (
     <div className="flex items-center gap-1">
-      <Btn label={muted ? 'Réactiver le son' : 'Couper le son'} onClick={toggleMute}>
+      <Btn label={muted ? t.player.unmute : t.player.mute} onClick={toggleMute}>
         <Icon size={18} />
       </Btn>
       <input
         type="range"
-        aria-label="Volume"
+        aria-label={t.player.volume}
         className="slider w-24"
         min={0}
         max={1}
@@ -114,13 +117,14 @@ export function PlayerBar() {
   const setPanel = useUi((s) => s.setPanel);
   const fullscreen = useUi((s) => s.fullscreen);
   const setFullscreen = useUi((s) => s.setFullscreen);
+  const t = useT();
 
   return (
     <footer data-testid="player-bar" className="grid h-[84px] grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-4 border-t border-line bg-panel px-4">
       <div className="flex min-w-0 items-center gap-3">
         {track ? (
           <>
-            <button onClick={() => setFullscreen(!fullscreen)} aria-label="Afficher la vue lecture" className="shrink-0">
+            <button onClick={() => setFullscreen(!fullscreen)} aria-label={t.player.openFullscreen} className="shrink-0">
               <Cover src={track.thumbnail} size={56} className="size-14" />
             </button>
             <div className="min-w-0" onContextMenu={(e) => openMenuAt(e, trackMenu(track, navigate))}>
@@ -145,20 +149,20 @@ export function PlayerBar() {
             <LikeButton track={track} always />
           </>
         ) : (
-          <span className="text-sm text-faint">Aucun titre en cours</span>
+          <span className="text-sm text-faint">{t.player.noTrack}</span>
         )}
       </div>
 
       <div className="flex flex-col items-center gap-1">
         <div className="flex items-center gap-2">
-          <Btn label={shuffle ? 'Désactiver la lecture aléatoire' : 'Activer la lecture aléatoire'} active={shuffle} onClick={p.toggleShuffle}>
+          <Btn label={shuffle ? t.player.shuffleOff : t.player.shuffleOn} active={shuffle} onClick={p.toggleShuffle}>
             <Shuffle size={18} />
           </Btn>
-          <Btn label="Précédent" onClick={p.prev} disabled={!track}>
+          <Btn label={t.player.previous} onClick={p.prev} disabled={!track}>
             <SkipBack size={20} fill="currentColor" />
           </Btn>
           <button
-            aria-label={want ? 'Pause' : 'Lecture'}
+            aria-label={want ? t.common.pause : t.common.play}
             data-testid="play-toggle"
             onClick={p.toggle}
             disabled={!track}
@@ -172,11 +176,11 @@ export function PlayerBar() {
               <Play size={20} fill="currentColor" className="ml-0.5" />
             )}
           </button>
-          <Btn label="Suivant" onClick={() => p.next(false)} disabled={!track}>
+          <Btn label={t.player.next} onClick={() => p.next(false)} disabled={!track}>
             <SkipForward size={20} fill="currentColor" />
           </Btn>
           <Btn
-            label={repeat === 'off' ? 'Répéter la file' : repeat === 'all' ? 'Répéter le titre' : 'Ne plus répéter'}
+            label={repeat === 'off' ? t.player.repeatAll : repeat === 'all' ? t.player.repeatOne : t.player.repeatOff}
             active={repeat !== 'off'}
             onClick={p.cycleRepeat}
           >
@@ -187,14 +191,14 @@ export function PlayerBar() {
       </div>
 
       <div className="flex items-center justify-end gap-1">
-        <Btn label="Paroles" active={panel === 'lyrics'} onClick={() => setPanel(panel === 'lyrics' ? 'queue' : 'lyrics')}>
+        <Btn label={t.player.lyrics} active={panel === 'lyrics'} onClick={() => setPanel(panel === 'lyrics' ? 'queue' : 'lyrics')}>
           <MicVocal size={18} />
         </Btn>
-        <Btn label="File d'attente" active={panel === 'queue'} onClick={() => setPanel('queue')}>
+        <Btn label={t.player.queue} active={panel === 'queue'} onClick={() => setPanel('queue')}>
           <ListMusic size={18} />
         </Btn>
         <VolumeControl />
-        <Btn label={fullscreen ? 'Quitter la vue lecture' : 'Vue lecture'} active={fullscreen} onClick={() => setFullscreen(!fullscreen)} disabled={!track}>
+        <Btn label={fullscreen ? t.player.exitFullscreen : t.player.fullscreen} active={fullscreen} onClick={() => setFullscreen(!fullscreen)} disabled={!track}>
           <Maximize2 size={17} />
         </Btn>
       </div>

@@ -1,5 +1,6 @@
 import { Pause, Play, Shuffle } from 'lucide-react';
 import type { Track } from '../../shared/types';
+import { useT } from '../i18n';
 import { usePlayer } from '../store/player';
 import { Cover } from './Cover';
 
@@ -20,7 +21,8 @@ export function CollectionHeader({ cover, coverNode, eyebrow, title, meta, descr
 }
 
 /** Bouton lecture qui devient pause si la collection est déjà en cours. */
-export function PlayButton({ tracks, link, onPlay, label = 'Lecture' }: { tracks: Track[]; link: string; onPlay: () => void; label?: string }) {
+export function PlayButton({ tracks, link, onPlay, label }: { tracks: Track[]; link: string; onPlay: () => void; label?: string }) {
+  const t = useT();
   const active = usePlayer((s) => s.context?.link === link && s.index >= 0);
   const isPlaying = usePlayer((s) => s.isPlaying);
   const toggle = usePlayer((s) => s.toggle);
@@ -28,7 +30,7 @@ export function PlayButton({ tracks, link, onPlay, label = 'Lecture' }: { tracks
   return (
     <button
       data-testid="collection-play"
-      aria-label={playing ? 'Pause' : label}
+      aria-label={playing ? t.common.pause : label || t.common.play}
       disabled={!tracks.length}
       onClick={() => (active ? toggle() : onPlay())}
       className="flex size-14 items-center justify-center rounded-full bg-accent text-black shadow-lg transition hover:scale-105 hover:bg-accent-strong disabled:opacity-40"
@@ -54,8 +56,9 @@ export function IconAction({ label, onClick, active, children, testId }: { label
 }
 
 export function ShuffleAction({ onClick }: { onClick: () => void }) {
+  const t = useT();
   return (
-    <IconAction label="Lecture aléatoire" onClick={onClick} testId="collection-shuffle">
+    <IconAction label={t.common.shuffle} onClick={onClick} testId="collection-shuffle">
       <Shuffle size={24} />
     </IconAction>
   );
