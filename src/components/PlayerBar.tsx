@@ -1,0 +1,203 @@
+import {
+  Loader2,
+  Maximize2,
+  MicVocal,
+  Pause,
+  Play,
+  Repeat,
+  Repeat1,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  Volume1,
+  Volume2,
+  VolumeX,
+  ListMusic,
+} from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { formatTime } from '../lib/format';
+import { openMenuAt, trackMenu } from '../lib/menus';
+import { usePlayer } from '../store/player';
+import { useUi } from '../store/ui';
+import { Cover } from './Cover';
+import { LikeButton } from './TrackList';
+
+function Btn({ label, onClick, active, children, disabled }: { label: string; onClick: () => void; active?: boolean; children: React.ReactNode; disabled?: boolean }) {
+  return (
+    <button
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      disabled={disabled}
+      aria-pressed={active}
+      className={`relative rounded-full p-2 transition disabled:opacity-30 ${active ? 'text-accent' : 'text-muted hover:text-fg'}`}
+    >
+      {children}
+      {active && <span className="absolute bottom-0 left-1/2 size-1 -translate-x-1/2 rounded-full bg-accent" />}
+    </button>
+  );
+}
+
+function SeekBar() {
+  const position = usePlayer((s) => s.position);
+  const duration = usePlayer((s) => s.duration);
+  const seek = usePlayer((s) => s.seek);
+  const [drag, setDrag] = useState<number | null>(null);
+  const value = drag ?? position;
+  const pct = duration ? (value / duration) * 100 : 0;
+  return (
+    <div className="flex w-full items-center gap-2 text-xs text-muted tabular-nums">
+      <span className="w-10 text-right" data-testid="position">{formatTime(value)}</span>
+      <input
+        type="range"
+        aria-label="Position dans le titre"
+        className="slider flex-1"
+        min={0}
+        max={duration || 1}
+        step={0.5}
+        value={Math.min(value, duration || 1)}
+        style={{ '--pct': `${pct}%` } as React.CSSProperties}
+        onChange={(e) => setDrag(Number(e.target.value))}
+        onMouseUp={() => {
+          if (drag !== null) seek(drag);
+          setDrag(null);
+        }}
+        onKeyUp={() => {
+          if (drag !== null) seek(drag);
+          setDrag(null);
+        }}
+        disabled={!duration}
+      />
+      <span className="w-10" data-testid="duration">{formatTime(duration)}</span>
+    </div>
+  );
+}
+
+function VolumeControl() {
+  const volume = usePlayer((s) => s.volume);
+  const muted = usePlayer((s) => s.muted);
+  const setVolume = usePlayer((s) => s.setVolume);
+  const toggleMute = usePlayer((s) => s.toggleMute);
+  const v = muted ? 0 : volume;
+  const Icon = v === 0 ? VolumeX : v < 0.5 ? Volume1 : Volume2;
+  return (
+    <div className="flex items-center gap-1">
+      <Btn label={muted ? 'Réactiver le son' : 'Couper le son'} onClick={toggleMute}>
+        <Icon size={18} />
+      </Btn>
+      <input
+        type="range"
+        aria-label="Volume"
+        className="slider w-24"
+        min={0}
+        max={1}
+        step={0.01}
+        value={v}
+        style={{ '--pct': `${v * 100}%` } as React.CSSProperties}
+        onChange={(e) => setVolume(Number(e.target.value))}
+      />
+    </div>
+  );
+}
+
+export function PlayerBar() {
+  const navigate = useNavigate();
+  const track = usePlayer((s) => s.queue[s.index]);
+  const isPlaying = usePlayer((s) => s.isPlaying);
+  const want = usePlayer((s) => s.want);
+  const buffering = usePlayer((s) => s.buffering);
+  const shuffle = usePlayer((s) => s.shuffle);
+  const repeat = usePlayer((s) => s.repeat);
+  const p = usePlayer.getState();
+  const panel = useUi((s) => s.panel);
+  const setPanel = useUi((s) => s.setPanel);
+  const fullscreen = useUi((s) => s.fullscreen);
+  const setFullscreen = useUi((s) => s.setFullscreen);
+
+  return (
+    <footer data-testid="player-bar" className="grid h-[84px] grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-4 border-t border-line bg-panel px-4">
+      <div className="flex min-w-0 items-center gap-3">
+        {track ? (
+          <>
+            <button onClick={() => setFullscreen(!fullscreen)} aria-label="Afficher la vue lecture" className="shrink-0">
+              <Cover src={track.thumbnail} size={56} className="size-14" />
+            </button>
+            <div className="min-w-0" onContextMenu={(e) => openMenuAt(e, trackMenu(track, navigate))}>
+              <div className="truncate text-sm font-semibold" data-testid="now-title" title={track.title}>
+                {track.title}
+              </div>
+              <div className="truncate text-xs text-muted" data-testid="now-artist">
+                {track.artists.map((a, i) => (
+                  <span key={i}>
+                    {i > 0 && ', '}
+                    {a.id ? (
+                      <Link to={`/artist/${a.id}`} className="hover:text-fg hover:underline">
+                        {a.name}
+                      </Link>
+                    ) : (
+                      a.name
+                    )}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <LikeButton track={track} always />
+          </>
+        ) : (
+          <span className="text-sm text-faint">Aucun titre en cours</span>
+        )}
+      </div>
+
+      <div className="flex flex-col items-center gap-1">
+        <div className="flex items-center gap-2">
+          <Btn label={shuffle ? 'Désactiver la lecture aléatoire' : 'Activer la lecture aléatoire'} active={shuffle} onClick={p.toggleShuffle}>
+            <Shuffle size={18} />
+          </Btn>
+          <Btn label="Précédent" onClick={p.prev} disabled={!track}>
+            <SkipBack size={20} fill="currentColor" />
+          </Btn>
+          <button
+            aria-label={want ? 'Pause' : 'Lecture'}
+            data-testid="play-toggle"
+            onClick={p.toggle}
+            disabled={!track}
+            className="mx-1 flex size-10 items-center justify-center rounded-full bg-fg text-bg transition hover:scale-105 disabled:opacity-40"
+          >
+            {want && (buffering || !isPlaying) ? (
+              <Loader2 size={20} className="animate-spin" />
+            ) : want ? (
+              <Pause size={20} fill="currentColor" />
+            ) : (
+              <Play size={20} fill="currentColor" className="ml-0.5" />
+            )}
+          </button>
+          <Btn label="Suivant" onClick={() => p.next(false)} disabled={!track}>
+            <SkipForward size={20} fill="currentColor" />
+          </Btn>
+          <Btn
+            label={repeat === 'off' ? 'Répéter la file' : repeat === 'all' ? 'Répéter le titre' : 'Ne plus répéter'}
+            active={repeat !== 'off'}
+            onClick={p.cycleRepeat}
+          >
+            {repeat === 'one' ? <Repeat1 size={18} /> : <Repeat size={18} />}
+          </Btn>
+        </div>
+        <SeekBar />
+      </div>
+
+      <div className="flex items-center justify-end gap-1">
+        <Btn label="Paroles" active={panel === 'lyrics'} onClick={() => setPanel(panel === 'lyrics' ? 'queue' : 'lyrics')}>
+          <MicVocal size={18} />
+        </Btn>
+        <Btn label="File d'attente" active={panel === 'queue'} onClick={() => setPanel('queue')}>
+          <ListMusic size={18} />
+        </Btn>
+        <VolumeControl />
+        <Btn label={fullscreen ? 'Quitter la vue lecture' : 'Vue lecture'} active={fullscreen} onClick={() => setFullscreen(!fullscreen)} disabled={!track}>
+          <Maximize2 size={17} />
+        </Btn>
+      </div>
+    </footer>
+  );
+}

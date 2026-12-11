@@ -1,247 +1,69 @@
-# 🎵 OpenSound - Clone Spotify Open Source
+# OpenSound
 
-![License](https://img.shields.io/github/license/livonix/OpenSound?style=for-the-badge)
-![Version](https://img.shields.io/github/v/release/livonix/OpenSound?style=for-the-badge)
-![Stars](https://img.shields.io/github/stars/livonix/OpenSound?style=for-the-badge)
-![Forks](https://img.shields.io/github/forks/livonix/OpenSound?style=for-the-badge)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white&style=for-the-badge)
-![Electron](https://img.shields.io/badge/Electron-47848F?logo=electron&logoColor=white&style=for-the-badge)
-![React](https://img.shields.io/badge/React-61DAFB?logo=react&logoColor=black&style=for-the-badge)
-![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white&style=for-the-badge)
+Lecteur de musique de bureau **à usage personnel**, dans l'esprit de Spotify, qui s'appuie sur le catalogue de YouTube Music.
 
-**OpenSound** is an open-source desktop music streaming application inspired by Spotify. It allows you to listen to music **freely and instantly** using public YouTube sources with an intelligent fallback system.
+> ⚠️ **Usage strictement personnel.** Le son vient du lecteur officiel YouTube intégré et les informations (titres, pochettes, artistes) viennent de YouTube Music. Le code est sous licence MIT, mais ce contenu reste soumis aux conditions de YouTube : l'application ne doit être ni vendue ni distribuée.
 
-> ⚠️ **Disclaimer** : This application does not store or host any musical content. It only redirects to public streams available on YouTube. Respect copyright.
+## Fonctionnalités
 
-![OpenSound Screenshot](https://i.ibb.co/zT7VJKYp/opensound.jpg)
+- **Accueil** : rayons YouTube Music (mix, nouveautés, ambiances…), écoutés récemment, titres likés.
+- **Recherche** : suggestions pendant la frappe (Ctrl+K), meilleur résultat, filtres Titres, Albums, Artistes, Playlists et Clips.
+- **Pages** album, artiste (titres populaires, discographie, radio, abonnement) et playlist YouTube Music, avec un lien « Tout afficher » sur chaque rayon.
+- **Lecteur** : lecture et pause, précédent et suivant, avance dans le titre, volume, muet, lecture aléatoire, répétition de la file ou du titre.
+- **File d'attente** : lire ensuite, ajouter à la file, réordonner par glisser-déposer, retirer, vider. Quand la file se termine, une radio prend le relais (désactivable).
+- **Paroles synchronisées** (LRCLIB) : défilement automatique et clic sur une ligne pour y aller.
+- **Vue lecture** en plein écran.
+- **Bibliothèque locale** : titres likés, playlists personnelles (créer, renommer, réordonner, supprimer), albums et playlists enregistrés, artistes suivis, historique.
+- **Reprise automatique** : file d'attente et position restaurées au redémarrage.
+- **Raccourcis** : Espace, Ctrl+←/→ (titre précédent/suivant), Ctrl+↑/↓ (volume), ←/→ (±10 s). Les touches multimédia du clavier fonctionnent aussi.
+- **Export et import** de la bibliothèque dans un fichier JSON.
+- **Discord Rich Presence**, optionnel.
+- **Titres non intégrables** : quand l'auteur bloque la lecture hors de YouTube, une autre version du même titre est cherchée automatiquement.
 
----
+## Lancer l'application
 
-## 🚀 Run the Application
+Prérequis : Node.js 20 ou plus récent.
 
 ```bash
-npm start
+npm install
+npm start          # compile puis lance l'application
+npm run dev        # mode développement (rechargement à chaud de l'interface)
+npm run pack       # produit release/win-unpacked/OpenSound.exe
 ```
 
-## 📋 Prerequisites
+Les données (bibliothèque, réglages, position de lecture) sont dans `%APPDATA%/opensound/library.json`. Une copie de secours `.bak` est faite à chaque écriture. Le bouton « Ouvrir le dossier des données » des Réglages y mène directement.
 
-- Node.js 20.0.0 or higher
-- npm or pnpm
-- yt-dlp (automatically installed)
+## Fonctionnement
 
-## 🎯 Key Features
+| Partie | Rôle |
+|---|---|
+| `electron/ytmusic.ts`, `electron/ytm-parse.ts` | Client de l'API web de YouTube Music (recherche, accueil, albums, artistes, playlists, radio) et lecture de ses réponses |
+| `electron/lyrics.ts` | Paroles via LRCLIB |
+| `electron/library.ts` | Bibliothèque locale (écriture atomique avec copie de secours) |
+| `electron/main.ts` | Fenêtre, petit serveur local de l'interface, échanges avec l'interface (IPC), touches multimédia, Discord |
+| `src/` | Interface React 19, Tailwind 4 et Zustand |
+| `src/lib/ytplayer.ts` | Pilotage du lecteur officiel YouTube intégré (IFrame Player API) |
+| `src/store/player.ts` | File d'attente, lecture, radio automatique, relance quand la lecture se bloque |
 
-### 🔍 **Advanced Music Search**
-- **Multi-sources** : Piped API → Invidious → yt-dlp direct
-- **Smart fallback** : Automatic switching between sources
-- **Intelligent cache** : Cached results for optimal performance
-- **Advanced filters** : Search by title, artist, album
+**Pourquoi l'interface passe par `http://localhost`** : YouTube refuse de lire la plupart des titres musicaux dans un lecteur intégré quand la page n'a pas d'origine web reconnue. C'est pourquoi l'application sert son interface en local sur `localhost:47821` (ou un autre port libre), ou sur `localhost:5173` en développement.
 
-### 🎧 **High-Quality Audio Streaming**
-- **Direct streaming** : YouTube audio URLs via ytdl-core + yt-dlp
-- **Audio quality** : Best available audio format (128-320 kbps)
-- **Smart buffering** : Preloading for smooth playback
-- **Streaming cache** : Cached URLs to avoid re-requests
+**Limites connues** :
+- Des publicités YouTube peuvent apparaître : ce sont celles du lecteur officiel.
+- La vidéo reste visible dans le panneau de droite, comme l'exigent les règles du lecteur intégré.
+- Il faut une connexion Internet.
 
-### 📱 **Modern User Interface**
-- **Spotify-inspired design** : Familiar and intuitive interface
-- **Responsive** : Desktop/tablet adaptation
-- **Themes** : Light/dark mode
-- **Smooth animations** : Transitions and micro-interactions
+## Tests
 
-### 📚 **Complete Library Management**
-- **Playlists** : Create and manage custom playlists
-- **Favorites** : Save preferred tracks
-- **History** : View recent listens
-- **Recommendations** : Suggestions based on listening habits
-
-## 🏗️ Technical Architecture
-
-### **Main Stack**
-- **Frontend** : React 18 + TypeScript + Vite
-- **Backend** : Electron (Node.js 20+) + TypeScript  
-- **Styling** : TailwindCSS + shadcn/ui
-- **Audio** : Web Audio API + ytdl-core + yt-dlp
-
-### **Project Structure**
-```
-OpenSound/
-├── src/
-│   ├── main/           # Main Electron process
-│   │   ├── services/   # Business services (YouTube, Spotify, etc.)
-│   │   ├── ipc/        # IPC handlers
-│   │   └── preload.ts  # Preload script
-│   ├── renderer/       # React application
-│   │   ├── src/
-│   │   │   ├── components/  # UI components
-│   │   │   ├── pages/       # Pages (Library, Search, etc.)
-│   │   │   └── hooks/       # React hooks
-│   └── shared/         # Shared types
-├── dist/               # Build compilation
-└── package.json        # Dependencies
-```
-
-## 🔧 Main Services
-
-### **YouTubeStreamingService**
-- **Multi-layer search** : Piped API → Invidious → yt-dlp direct
-- **Robust streaming** : ytdl-core + fallback yt-dlp
-- **Intelligent cache** : Search (10min) + Streaming (5min)
-- **Error management** : Automatic fallbacks
-
-### **PlaybackService**
-- **Playback control** : play/pause/seek/volume
-- **Smart buffering** : Preloading for smooth playback
-- **Network error management** : Automatic reconnection
-
-### **CacheService**
-- **Multi-level** : Search + Streaming
-- **Size limitation** : 100MB maximum
-- **Configurable TTL** : Automatic expiration
-
-## 🛡️ Security & Legal
-
-### **Compliance**
-- **No hosting** : No content stored on our servers
-- **Public sources** : Official YouTube APIs
-- **Direct streaming** : Playback from YouTube servers
-- **Copyright respect** : Personal use only
-
-### **Security**
-- **No tracking** : No user data collected
-- **Open source** : Transparent and verifiable code
-- **No telemetry** : No telemetry
-- **Local only** : Everything works locally
-
-## 🔄 Migration Lavalink → YouTube
-
-### **Old Architecture**
-```
-Lavalink (Java) → Audio streaming
-⬇️
-Issues : Java required, heavy, complex maintenance
-```
-
-### **New Architecture**
-```
-Piped/Invidious/yt-dlp → Direct audio streaming
-⬇️  
-Advantages : Lightweight, fast, no Java, more reliable
-```
-
-### **Benefits**
-- **🚀 Performance** : 3x faster startup
-- **💰 Costs** : No server required
-- **🔧 Maintenance** : Easier to maintain
-- **🌐 Reliability** : Multiple fallback sources
-
-## 📊 Performance
-
-### **Startup Time**
-- **Before** : ~15 seconds (Lavalink)
-- **After** : ~5 seconds (YouTube direct)
-
-### **Search**
-- **Latency** : <2 seconds
-- **Results** : 15-20 tracks per search
-- **Cache hit** : ~80% (reuses)
-
-### Streaming
-- **Playback start** : <1 second
-- **Quality** : 128-320 kbps
-- **Buffer** : 5-10 seconds preloaded
-
-## 🎯 Roadmap
-
-### Short Term (1-2 months)
-- [ ] **Advanced playlists** : Sharing, collaboration
-- [ ] **AI recommendations** : Suggestion algorithms
-- [ ] **Offline mode** : Downloads for offline listening
-- [ ] **Podcasts** : YouTube podcasts support
-
-### Medium Term (3-6 months)
-- [ ] **Mobile** : iOS/Android version (React Native)
-- [ ] **Cloud sync** : Multi-device synchronization
-- [ ] **Public API** : Third-party developer API
-- [ ] **Extensions** : Browser, mobile extensions
-
-### Long Term (6-12 months)
-- [ ] **Multi-sources** : SoundCloud, Bandcamp, etc.
-- [ ] **Social** : Social sharing, profiles
-- [ ] **Live** : Live streaming
-
-## 🛠️ Development
-
-### Available Scripts
 ```bash
-# Development mode
-npm run dev
-
-# Production build
-npm run build
-
-# Tests
-npm test
-
-# Lint
-npm run lint
-
-# Cache cleanup
-npm run clean
+npm test               # tests unitaires (lecture des réponses, file d'attente, paroles, bibliothèque)
+npm run test:live      # tests réseau contre YouTube Music
+npm run test:e2e       # 19 scénarios dans l'application réelle (Playwright)
+npm run test:playback  # banc de lecture sans automatisation (lecture longue, sauts, enchaînements, radio)
+npm run test:all       # tout, dans l'ordre
 ```
 
-### Configuration
-```bash
-# Environment variables
-cp .env.example .env
+Sous Playwright, YouTube coupe le flux au bout d'environ 45 s, car le navigateur se signale comme automatisé. Les scénarios de bout en bout restent donc sous cette durée. La lecture longue est vérifiée à part par `test:playback`, qui lance l'application normalement.
 
-# Edit .env with your keys
-nano .env
-```
+## Licence
 
-## 🤝 Contribution
-
-We appreciate contributions! Here's how you can help:
-
-1. **Fork** the repository
-2. **Create** a branch (`git checkout -b feature/AmazingFeature`)
-3. **Commit** your changes (`git commit -m 'Add some AmazingFeature'`)
-4. **Push** to the branch (`git push origin feature/AmazingFeature`)
-5. **Open** a Pull Request
-
-### Guidelines
-- Follow ESLint/Prettier code conventions
-- Add tests for new features
-- Document changes in CHANGELOG.md
-
-## 📝 License
-
-This project is licensed under MIT - see the [LICENSE](LICENSE) file for more details.
-
-## 🙏 Acknowledgments
-
-- **React** - Frontend framework
-- **Electron** - Desktop framework
-- **yt-dlp** - YouTube extractor
-- **ytdl-core** - YouTube streaming
-- **TailwindCSS** - CSS framework
-- **shadcn/ui** - UI components
-
-## 📞 Support
-
-- **Issues** : [GitHub Issues](https://github.com/livonix/OpenSound/issues)
-- **Discussions** : [GitHub Discussions](https://github.com/livonix/OpenSound/discussions)
-- **Wiki** : [Documentation](https://github.com/livonix/OpenSound/wiki)
-
----
-
-<div align="center">
-
-**🎵 OpenSound - Free, unlimited, privacy-respecting music**
-
-[![GitHub stars](https://img.shields.io/github/stars/livonix/OpenSound?style=social)](https://github.com/livonix/OpenSound/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/livonix/OpenSound?style=social)](https://github.com/livonix/OpenSound/network)
-[![GitHub issues](https://img.shields.io/github/issues/livonix/OpenSound)](https://github.com/livonix/OpenSound/issues)
-
-</div>
-- [Releases](https://github.com/livonix/OpenSound/releases)
+Code sous licence MIT (voir `LICENSE`). Le contenu musical et les métadonnées appartiennent à leurs ayants droit et restent soumis aux conditions de YouTube.

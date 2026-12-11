@@ -1,0 +1,172 @@
+// Types partagés entre le processus principal (Electron) et l'interface (React).
+
+export interface ArtistRef {
+  name: string;
+  id?: string; // browseId YouTube Music (UC…)
+}
+
+export interface AlbumRef {
+  name: string;
+  id?: string; // browseId (MPREb_…)
+}
+
+export interface Track {
+  videoId: string;
+  title: string;
+  artists: ArtistRef[];
+  album?: AlbumRef;
+  duration?: number; // secondes
+  thumbnail?: string;
+  isVideo?: boolean;
+}
+
+export type ItemKind = 'song' | 'video' | 'album' | 'single' | 'artist' | 'playlist';
+
+/** Élément affichable en carte ou en ligne (résultats, carrousels). */
+export interface MediaItem {
+  kind: ItemKind;
+  id: string; // videoId pour song/video, browseId sinon
+  title: string;
+  subtitle?: string;
+  thumbnail?: string;
+  track?: Track; // présent pour song/video
+  playlistId?: string; // pour lancer la lecture d'un album/playlist
+  year?: string;
+}
+
+export interface Shelf {
+  title: string;
+  items: MediaItem[];
+  browseId?: string; // lien « Tout afficher » quand YouTube Music en donne un
+  params?: string;
+}
+
+export interface SearchResults {
+  top?: MediaItem;
+  songs: MediaItem[];
+  videos: MediaItem[];
+  albums: MediaItem[];
+  artists: MediaItem[];
+  playlists: MediaItem[];
+}
+
+export type SearchFilter = 'all' | 'songs' | 'videos' | 'albums' | 'artists' | 'playlists';
+
+export interface AlbumPage {
+  id: string;
+  title: string;
+  artists: ArtistRef[];
+  year?: string;
+  kindLabel?: string;
+  thumbnail?: string;
+  description?: string;
+  playlistId?: string;
+  tracks: Track[];
+  related: Shelf[];
+}
+
+export interface PlaylistPage {
+  id: string; // browseId VL…
+  playlistId: string;
+  title: string;
+  author?: string;
+  thumbnail?: string;
+  description?: string;
+  subtitle?: string;
+  tracks: Track[];
+}
+
+export interface ArtistPage {
+  id: string;
+  name: string;
+  thumbnail?: string;
+  description?: string;
+  audience?: string;
+  radioPlaylistId?: string;
+  radioVideoId?: string;
+  shufflePlaylistId?: string;
+  shuffleVideoId?: string;
+  topSongs: Track[];
+  shelves: Shelf[];
+}
+
+export interface LyricLine {
+  time: number; // secondes
+  text: string;
+}
+
+export interface Lyrics {
+  source: string;
+  synced: LyricLine[] | null;
+  plain: string | null;
+  instrumental?: boolean;
+}
+
+export interface UserPlaylist {
+  id: string;
+  name: string;
+  description?: string;
+  tracks: Track[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface SavedCollection {
+  kind: 'album' | 'playlist';
+  id: string; // browseId
+  title: string;
+  subtitle?: string;
+  thumbnail?: string;
+  savedAt: number;
+}
+
+export interface FollowedArtist {
+  id: string;
+  name: string;
+  thumbnail?: string;
+  followedAt: number;
+}
+
+export interface HistoryEntry {
+  track: Track;
+  playedAt: number;
+}
+
+export type RepeatMode = 'off' | 'all' | 'one';
+
+export interface Settings {
+  volume: number; // 0..1
+  autoplay: boolean; // continuer avec une radio quand la file est finie
+  discordRpc: boolean;
+  language: string; // hl YouTube Music
+  region: string; // gl YouTube Music
+}
+
+export interface PlayerSnapshot {
+  queue: Track[];
+  index: number;
+  position: number;
+  shuffle: boolean;
+  repeat: RepeatMode;
+  /** ordre original quand le mode aléatoire est actif */
+  originalQueue?: Track[];
+}
+
+export interface LibraryData {
+  version: 1;
+  liked: Track[];
+  playlists: UserPlaylist[];
+  saved: SavedCollection[];
+  artists: FollowedArtist[];
+  history: HistoryEntry[];
+  settings: Settings;
+  player?: PlayerSnapshot;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  volume: 0.8,
+  autoplay: true,
+  discordRpc: false,
+  language: 'fr',
+  region: 'FR',
+};

@@ -1,111 +1,64 @@
 {
   "name": "opensound",
-  "version": "1.0.3",
-  "description": "Desktop music streaming app with Spotify metadata and YouTube audio",
-  "main": "dist/main/index.js",
-  "homepage": "./",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Lecteur de musique de bureau personnel basé sur YouTube Music (lecteur YouTube officiel intégré)",
+  "main": "dist-electron/electron/main.js",
   "scripts": {
-    "start": "npm run dev",
-    "dev": "concurrently \"npm run dev:renderer\" \"npm run dev:main\"",
-    "dev:renderer": "cd src/renderer && npm run dev",
-    "dev:main": "tsc -p tsconfig.shared.json && tsc -p tsconfig.main.json && tsc -p src/main/preload-tsconfig.json && node -e \"setTimeout(() => console.log('Starting Electron...'), 5000)\" && electron .",
-    "build": "npm run build:renderer && npm run build:main",
-    "build:renderer": "cd src/renderer && npm run build",
-    "build:main": "tsc -p tsconfig.shared.json && tsc -p tsconfig.main.json && tsc -p src/main/preload-tsconfig.json",
-    "pack": "npm run build && electron-builder --dir",
-    "dist": "powershell -Command \"Start-Process cmd -ArgumentList '/c cd /d %CD% && npm run build && npx electron-builder --win --x64 --dir --publish=never' -Verb RunAs\"",
-    "dist:simple": "npm run build && electron-builder --win --x64 --dir --publish=never",
-    "postinstall": "cd src/renderer && npm install",
-    "version:patch": "node scripts/version.js patch",
-    "version:minor": "node scripts/version.js minor",
-    "version:major": "node scripts/version.js major",
-    "release": "npm run build && npm run dist",
-    "release:patch": "npm run version:patch && npm run release",
-    "release:minor": "npm run version:minor && npm run release",
-    "release:major": "npm run version:major && npm run release",
-    "lavalink": "cd lavalink && java -jar lavalink.jar",
-    "dev:lavalink": "concurrently \"npm run lavalink\" \"npm run dev\""
+    "dev": "npm run build:electron && concurrently -k -n vite,electron \"vite\" \"wait-on http-get://localhost:5173 && cross-env OPENSOUND_DEV=1 electron .\"",
+    "start": "npm run build && electron .",
+    "build": "npm run build:electron && npm run build:renderer",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build:renderer": "vite build",
+    "typecheck": "tsc -p tsconfig.electron.json --noEmit && tsc -p tsconfig.json --noEmit",
+    "test": "vitest run tests/unit",
+    "test:live": "vitest run tests/live",
+    "test:e2e": "npm run build && playwright test",
+    "test:playback": "npm run build && electron tests/playback/main.cjs",
+    "test:all": "npm run typecheck && npm test && npm run test:live && npm run test:e2e && electron tests/playback/main.cjs",
+    "pack": "npm run build && electron-builder --dir"
   },
-  "keywords": [
-    "music",
-    "streaming",
-    "electron",
-    "spotify",
-    "youtube"
-  ],
-  "author": "OpenSound Team",
+  "author": "youtsuho",
   "license": "MIT",
-  "devDependencies": {
-    "@types/discord-rpc": "^4.0.10",
-    "@types/node": "latest",
-    "@types/uuid": "latest",
-    "concurrently": "latest",
-    "electron": "^41.7.1",
-    "electron-builder": "latest",
-    "typescript": "latest",
-    "wait-on": "latest"
-  },
   "dependencies": {
-    "axios": "^1.14.0",
-    "discord-rpc": "^4.0.1",
-    "dotenv": "latest",
-    "electron-log": "latest",
-    "electron-updater": "^6.8.3",
-    "fluent-ffmpeg": "latest",
-    "uuid": "latest",
-    "ytdl-core": "^4.11.5",
-    "ytdlp-nodejs": "latest"
+    "discord-rpc": "^4.0.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/discord-rpc": "^4.0.10",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^9.0.0",
+    "cross-env": "^10.0.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.0.0",
+    "lucide-react": "^1.90.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "wait-on": "^9.0.0",
+    "zustand": "^5.1.0"
   },
   "build": {
-    "appId": "com.opensound.app",
+    "appId": "local.opensound.app",
     "productName": "OpenSound",
     "directories": {
       "output": "release"
     },
     "files": [
       "dist/**/*",
-      "node_modules/**/*",
+      "dist-electron/**/*",
       "package.json"
     ],
-    "extraResources": [
-      {
-        "from": "src/main/services",
-        "to": "services"
-      }
-    ],
-    "publish": {
-      "provider": "github",
-      "owner": "livonix",
-      "repo": "OpenSound"
-    },
     "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "allowElevation": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "OpenSound",
-      "perMachine": false,
-      "deleteAppDataOnUninstall": false,
-      "runAfterFinish": true,
-      "menuCategory": "OpenSound",
-      "license": "LICENSE.txt"
-    },
-    "mac": {
-      "category": "public.app-category.music"
-    },
-    "linux": {
-      "target": "AppImage"
+      "target": "dir"
     }
   }
 }
