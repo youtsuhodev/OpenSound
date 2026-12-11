@@ -127,6 +127,14 @@ function mainText() {
   const lang = pref === 'fr' || pref === 'en' ? pref : app.getLocale().toLowerCase().startsWith('fr') ? 'fr' : 'en';
   return MAIN_TEXT[lang];
 }
+/** Langue et pays des recommandations au premier lancement, d'après le système. */
+function systemContentLocale(): { language: string; region: string } {
+  const lang = app.getLocale().toLowerCase();
+  const country = (app.getLocaleCountryCode() || lang.split('-')[1] || '').toUpperCase();
+  if (lang.startsWith('fr')) return { language: 'fr', region: ['FR', 'BE', 'CA'].includes(country) ? country : 'FR' };
+  return { language: 'en', region: country === 'GB' ? 'GB' : 'US' };
+}
+
 /** Renvoyé quand l'utilisateur ferme une boîte de dialogue sans choisir. */
 const CANCELLED = 'cancelled';
 async function wrap<T>(fn: () => Promise<T>): Promise<Result<T>> {
@@ -219,6 +227,10 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
     library = new LibraryStore(app.getPath('userData'));
+    if (library.isNew) {
+      const data = library.get();
+      library.set({ ...data, settings: { ...data.settings, ...systemContentLocale() } });
+    }
     const s = library.get().settings;
     ytm.setLocale(s.language, s.region);
     discord.setEnabled(s.discordRpc);

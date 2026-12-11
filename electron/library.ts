@@ -40,10 +40,13 @@ export class LibraryStore {
   private file: string;
   private data: LibraryData;
   private timer?: NodeJS.Timeout;
+  /** Vrai au premier lancement (aucun fichier de bibliothèque). */
+  readonly isNew: boolean;
 
   constructor(dir: string) {
     fs.mkdirSync(dir, { recursive: true });
     this.file = path.join(dir, 'library.json');
+    this.isNew = !fs.existsSync(this.file) && !fs.existsSync(this.file + '.bak');
     this.data = this.read();
   }
 
