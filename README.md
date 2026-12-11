@@ -46,7 +46,9 @@ Search anything, build playlists, follow synced lyrics, and let the radio take o
 
 ## 🚀 Getting started
 
-You need [Node.js](https://nodejs.org) 20 or newer.
+**Download** the installer for Windows, macOS or Linux from the [latest release](https://github.com/nightcordlegit/OpenSound/releases/latest).
+
+Or build it yourself. You need [Node.js](https://nodejs.org) 20 or newer.
 
 ```bash
 git clone https://github.com/nightcordlegit/OpenSound.git
@@ -60,6 +62,7 @@ npm start
 | `npm start` | Build and launch the app |
 | `npm run dev` | Development mode with hot reload for the UI |
 | `npm run pack` | Build a standalone app in `release/` |
+| `npx electron-builder` | Build an installer for your OS in `release/` (after `npm run build`) |
 
 Your data lives in a single `library.json` file in the app's user data folder: `%APPDATA%/opensound` on Windows. It is written atomically with a `.bak` copy. The **Réglages → Ouvrir le dossier des données** button (UI is in French for now) takes you straight there.
 

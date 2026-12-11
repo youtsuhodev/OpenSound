@@ -20,6 +20,11 @@
   },
   "author": "youtsuho",
   "license": "MIT",
+  "homepage": "https://github.com/nightcordlegit/OpenSound",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nightcordlegit/OpenSound.git"
+  },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",
@@ -45,8 +50,10 @@
   "build": {
     "appId": "local.opensound.app",
     "productName": "OpenSound",
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
     "directories": {
-      "output": "release"
+      "output": "release",
+      "buildResources": "build"
     },
     "files": [
       "dist/**/*",
@@ -54,7 +61,48 @@
       "package.json"
     ],
     "win": {
-      "target": "dir"
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.music"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Audio",
+      "maintainer": "youtsuho"
     }
   }
 }

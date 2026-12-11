@@ -1,15 +1,27 @@
 name: Release
 
+# Push a tag like V1.0.1 (or v1.0.1) to build the installers
+# for Windows, macOS and Linux and publish them in a GitHub Release.
 on:
   push:
-    tags: ['v*']
+    tags: ['v*', 'V*']
 
 permissions:
   contents: write
 
 jobs:
-  windows:
-    runs-on: windows-latest
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: --win
+          - os: macos-latest
+            platform: --mac
+          - os: ubuntu-latest
+            platform: --linux
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,12 +29,41 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+
+      - name: Use the tag as the app version
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#[vV]}"
+          npm version "$version" --no-git-tag-version --allow-same-version
+
       - run: npm test
-      - run: npm run pack
-      - name: Zip the app
-        shell: pwsh
-        run: Compress-Archive -Path release/win-unpacked/* -DestinationPath "OpenSound-${{ github.ref_name }}-win-x64.zip"
+      - run: npm run build
+
+      - name: Build installers
+        run: npx electron-builder ${{ matrix.platform }} --publish never
+        env:
+          # No code-signing certificate: build unsigned apps.
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.os }}
+          path: |
+            release/*.exe
+            release/*.dmg
+            release/*.AppImage
+            release/*.deb
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          files: OpenSound-*.zip
+          files: installers/*
           generate_release_notes: true

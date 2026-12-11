@@ -50,4 +50,19 @@ YouTube changes its API responses often. When a parser breaks, refresh the fixtu
 
 ## Releases
 
-Maintainers push a tag like `v2.1.0`. The Release workflow builds the Windows app and attaches a zip to a GitHub Release.
+Maintainers push a tag like `V2.1.0` (or `v2.1.0`):
+
+```bash
+git tag V2.1.0
+git push origin V2.1.0
+```
+
+The Release workflow uses the tag as the app version, builds the installers on GitHub's runners and publishes them in a GitHub Release:
+
+- Windows: `.exe` installer (NSIS)
+- macOS: `.dmg` for Intel (x64) and Apple Silicon (arm64)
+- Linux: `.AppImage` and `.deb`
+
+The apps are not code-signed, so Windows SmartScreen and macOS Gatekeeper will warn on first launch.
+
+To build an installer for your own OS locally: `npm run build && npx electron-builder --publish never`.
