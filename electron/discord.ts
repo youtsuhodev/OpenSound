@@ -9,7 +9,7 @@ import net from 'node:net';
 import { randomUUID } from 'node:crypto';
 import type { Track } from '../shared/types';
 
-const CLIENT_ID = '1488337584739319848';
+const CLIENT_ID = '1581057007643922582';
 const HANDSHAKE_TIMEOUT_MS = 2500;
 const RETRY_MS = 15_000;
 
