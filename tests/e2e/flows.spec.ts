@@ -419,6 +419,28 @@ test('vidéo non intégrable : une autre version est cherchée automatiquement',
   await waitPlaying(page);
 });
 
+test('mini-lecteur et fermeture dans la zone de notification', async () => {
+  await waitPlaying(page);
+  await page.getByRole('button', { name: 'Mini-lecteur' }).click();
+  const mini = await L.app.waitForEvent('window');
+  await expect(mini.getByTestId('mini-title')).toHaveText((await state())!.title!);
+  await mini.getByTestId('mini-toggle').click();
+  await waitFor(state, (x) => !x!.isPlaying, 8_000, 'pause depuis le mini-lecteur');
+  await mini.getByTestId('mini-toggle').click();
+  await waitPlaying(page);
+  await mini.getByTestId('mini-close').click();
+  await expect.poll(() => L.app.windows().length).toBe(1);
+
+  // Fermer la fenêtre la cache seulement : la musique continue.
+  const visible = () => L.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible());
+  await L.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+  await expect.poll(visible).toBe(false);
+  const pos = (await state())!.position;
+  await waitFor(state, (x) => x!.isPlaying && x!.position > pos + 1, 10_000, 'lecture fenêtre cachée');
+  await L.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].show());
+  await expect.poll(visible).toBe(true);
+});
+
 test('réglages : lecture automatique, langue, Discord', async () => {
   await go(page, '#/settings');
   await page.getByTestId('toggle-autoplay').click();

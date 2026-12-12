@@ -121,6 +121,8 @@ export const fr = {
     trackStuck: (title: string) => `« ${title} » ne se lance pas. Titre suivant.`,
     errorCode: (code: number) => `erreur ${code}`,
     emptyList: 'liste vide',
+    miniPlayer: 'Mini-lecteur',
+    openMain: 'Ouvrir la fenêtre OpenSound',
   },
   ytErrors: {
     2: 'Identifiant de vidéo invalide',
@@ -278,6 +280,8 @@ export const fr = {
     integrations: 'Intégrations',
     discord: 'Statut Discord',
     discordDesc: 'Afficher le titre en cours sur votre profil Discord (Discord doit être ouvert).',
+    closeToTray: 'Continuer en arrière-plan',
+    closeToTrayDesc: "Fermer la fenêtre ne coupe pas la musique : OpenSound reste dans la zone de notification. Pour quitter, faites un clic droit sur son icône.",
     data: 'Mes données',
     export: 'Exporter ma bibliothèque',
     import: 'Importer une sauvegarde',

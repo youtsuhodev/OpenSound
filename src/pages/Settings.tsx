@@ -154,6 +154,13 @@ export default function SettingsPage() {
           checked={settings.autoplay}
           onChange={(v) => update({ autoplay: v })}
         />
+        <Toggle
+          testId="toggle-tray"
+          label={s.closeToTray}
+          desc={s.closeToTrayDesc}
+          checked={settings.closeToTray}
+          onChange={(v) => update({ closeToTray: v })}
+        />
       </Section>
 
       <Section title={s.language}>

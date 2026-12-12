@@ -1,13 +1,14 @@
 // Processus principal Electron : fenêtre, serveur local de l'interface, IPC.
 
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, powerMonitor, shell } from 'electron';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import { REPO, type Contributor } from '../shared/project';
-import type { SearchFilter, Track } from '../shared/types';
+import type { PlayerCommand, NowPlaying, SearchFilter, Track } from '../shared/types';
+import { PlayerControls } from './controls';
 import { DiscordPresence } from './discord';
 import { LibraryStore } from './library';
 import { Updater } from './updater';
@@ -49,6 +50,11 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 let win: BrowserWindow | null = null;
 let library: LibraryStore;
 let updater: Updater;
+let controls: PlayerControls;
+/** adresse de l'interface (serveur local ou serveur de dev) */
+let appUrl = '';
+/** vrai quand l'app quitte pour de bon : la fermeture de la fenêtre n'est plus interceptée */
+let quitting = false;
 const ytm = new YTMusic();
 const discord = new DiscordPresence(() => mainText().discordDownload);
 
@@ -108,11 +114,29 @@ async function createWindow() {
       backgroundThrottling: false,
     },
   });
-  const appUrl = isDev ? 'http://localhost:5173/' : await serveRenderer();
+  appUrl = isDev ? 'http://localhost:5173/' : await serveRenderer();
   const appOrigin = new URL(appUrl).origin;
 
   win.once('ready-to-show', () => win?.show());
-  win.on('closed', () => (win = null));
+  // Fermer la fenêtre la cache seulement : la musique continue, l'icône de la
+  // zone de notification permet de la rouvrir ou de quitter.
+  win.on('close', (e) => {
+    const s = library.get().settings;
+    if (quitting || !s.closeToTray || !controls.hasTray) return;
+    e.preventDefault();
+    win?.hide();
+    if (!s.trayHintShown) {
+      controls.showTrayHint();
+      win?.webContents.send('settings:patch', { trayHintShown: true });
+    }
+  });
+  // Windows efface les boutons de l'aperçu quand la fenêtre est cachée.
+  win.on('show', () => controls.refreshThumbar());
+  win.on('closed', () => {
+    win = null;
+    // Sans la fenêtre principale (et son lecteur), le mini-lecteur ne sert plus à rien.
+    app.quit();
+  });
   // Liens externes : navigateur par défaut ; pas de navigation hors de l'app.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) shell.openExternal(url);
@@ -138,6 +162,15 @@ const MAIN_TEXT = {
     backupFilter: 'Sauvegarde OpenSound',
     backupFile: 'opensound-sauvegarde',
     discordDownload: 'Télécharger OpenSound',
+    play: 'Lecture',
+    pause: 'Pause',
+    next: 'Suivant',
+    prev: 'Précédent',
+    show: 'Afficher OpenSound',
+    mini: 'Mini-lecteur',
+    quit: 'Quitter OpenSound',
+    noTrack: 'Aucun titre en cours',
+    trayHint: "La musique continue. Pour quitter, faites un clic droit sur l'icône d'OpenSound.",
   },
   en: {
     offline: 'No internet connection',
@@ -146,6 +179,15 @@ const MAIN_TEXT = {
     backupFilter: 'OpenSound backup',
     backupFile: 'opensound-backup',
     discordDownload: 'Download OpenSound',
+    play: 'Play',
+    pause: 'Pause',
+    next: 'Next',
+    prev: 'Previous',
+    show: 'Show OpenSound',
+    mini: 'Mini player',
+    quit: 'Quit OpenSound',
+    noTrack: 'Nothing playing',
+    trayHint: 'The music keeps playing. To quit, right-click the OpenSound icon.',
   },
 };
 function mainText() {
@@ -193,6 +235,7 @@ function setupIpc() {
     ytm.setLocale(s.language, s.region);
     discord.setEnabled(s.discordRpc);
     updater.setEnabled(s.checkUpdates);
+    controls.setTrayEnabled(s.closeToTray);
     return true;
   });
   ipcMain.handle('library:export', async () => {
@@ -214,9 +257,19 @@ function setupIpc() {
     return wrap(async () => library.importFrom(r.filePaths[0]));
   });
 
-  ipcMain.on('discord:update', (_e, track: Track | null, playing: boolean, position: number) =>
-    discord.update(track, playing, position),
-  );
+  ipcMain.on('player:state', (_e, s: NowPlaying) => {
+    const prev = controls.snapshot;
+    controls.update(s);
+    if (!prev || prev.track?.videoId !== s.track?.videoId || prev.playing !== s.playing) discord.update(s.track, s.playing, s.position);
+  });
+  ipcMain.on('player:command', (_e, c: PlayerCommand) => controls.command(c));
+  ipcMain.handle('player:get', () => controls.snapshot);
+  ipcMain.on('window:mini', (_e, action: 'open' | 'close' | 'toggle') => {
+    if (action === 'open') controls.openMini();
+    else if (action === 'close') controls.closeMini();
+    else controls.toggleMini();
+  });
+  ipcMain.on('window:showMain', () => showMain());
   ipcMain.handle('update:get', () => updater.get());
   ipcMain.handle('update:check', () => updater.check());
   ipcMain.handle('update:install', () => updater.install());
@@ -253,16 +306,22 @@ async function loadContributors(): Promise<Contributor[]> {
   }
 }
 
+/** Affiche la fenêtre principale (cachée dans la zone de notification ou réduite). */
+function showMain() {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
 if (!app.requestSingleInstanceLock()) {
   console.log(`OpenSound est déjà ouvert (${app.getPath('userData')}) : la fenêtre existante passe au premier plan.`);
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    if (win) {
-      if (win.isMinimized()) win.restore();
-      win.focus();
-    }
-  });
+  app.on('second-instance', () => showMain());
+  // macOS : clic sur l'icône du Dock quand la fenêtre est cachée.
+  app.on('activate', () => showMain());
+  app.on('before-quit', () => (quitting = true));
 
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
@@ -276,12 +335,25 @@ if (!app.requestSingleInstanceLock()) {
     discord.setEnabled(s.discordRpc);
     updater = new Updater((st) => win?.webContents.send('update:status', st));
     updater.setEnabled(s.checkUpdates);
+    controls = new PlayerControls({
+      iconsDir: path.join(__dirname, '..', '..', 'resources'),
+      preload: path.join(__dirname, 'preload.js'),
+      mainWindow: () => win,
+      showMain,
+      quit: () => app.quit(),
+      text: () => mainText(),
+      miniUrl: () => new URL('mini.html', appUrl).toString(),
+    });
+    controls.setTrayEnabled(s.closeToTray);
+    // Extinction de Windows : ne pas bloquer la fermeture de la fenêtre.
+    powerMonitor.on('shutdown', () => (quitting = true));
     setupIpc();
     await createWindow();
   });
 
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => {
+    controls?.destroy();
     library?.flush();
     discord.destroy();
   });

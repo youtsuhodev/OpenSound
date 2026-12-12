@@ -1,6 +1,14 @@
 // Pont sécurisé entre l'interface et le processus principal.
 import { contextBridge, ipcRenderer } from 'electron';
-import type { LibraryData, SearchFilter, Track, UpdateStatus } from '../shared/types';
+import type { LibraryData, PlayerCommand, NowPlaying, SearchFilter, Settings, Track, UpdateStatus } from '../shared/types';
+
+function listen<T>(channel: string, cb: (v: T) => void) {
+  const h = (_: unknown, v: T) => cb(v);
+  ipcRenderer.on(channel, h);
+  return () => {
+    ipcRenderer.removeListener(channel, h);
+  };
+}
 
 const api = {
   ytm: {
@@ -20,7 +28,20 @@ const api = {
     export: () => ipcRenderer.invoke('library:export'),
     import: () => ipcRenderer.invoke('library:import'),
   },
-  discord: (t: Track | null, playing: boolean, position: number) => ipcRenderer.send('discord:update', t, playing, position),
+  player: {
+    /** fenêtre principale → processus principal */
+    sendState: (s: NowPlaying) => ipcRenderer.send('player:state', s),
+    onCommand: (cb: (c: PlayerCommand) => void) => listen('player:command', cb),
+    /** mini-lecteur → fenêtre principale */
+    command: (c: PlayerCommand) => ipcRenderer.send('player:command', c),
+    getState: (): Promise<NowPlaying | null> => ipcRenderer.invoke('player:get'),
+    onState: (cb: (s: NowPlaying) => void) => listen('player:state', cb),
+  },
+  window: {
+    mini: (action: 'open' | 'close' | 'toggle') => ipcRenderer.send('window:mini', action),
+    showMain: () => ipcRenderer.send('window:showMain'),
+  },
+  onSettingsPatch: (cb: (p: Partial<Settings>) => void) => listen('settings:patch', cb),
   app: {
     info: () => ipcRenderer.invoke('app:info'),
     openExternal: (url: string) => ipcRenderer.invoke('app:openExternal', url),

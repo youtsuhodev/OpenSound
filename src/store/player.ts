@@ -6,7 +6,7 @@ import { bridge, ytm } from '../lib/api';
 import { artistNames } from '../lib/format';
 import * as Q from '../lib/queue';
 import { STATE, yt } from '../lib/ytplayer';
-import { getT } from '../i18n';
+import { getLang, getT } from '../i18n';
 import { useLibrary } from './library';
 import { toast } from './ui';
 
@@ -394,12 +394,17 @@ usePlayer.subscribe((s, prev) => {
   });
 });
 
-// Discord et titre de la fenêtre.
+// État envoyé au processus principal (Discord, zone de notification, barre des
+// tâches, mini-lecteur) et titre de la fenêtre. Tout changement de titre ou de
+// lecture part tout de suite ; la position, au plus une fois par seconde.
+let lastSent = 0;
 usePlayer.subscribe((s, prev) => {
   const t = s.queue[s.index];
   const pt = prev.queue[prev.index];
-  if (t !== pt || s.isPlaying !== prev.isPlaying) {
-    bridge()?.discord(t || null, s.isPlaying, s.position);
-    document.title = t ? `${t.title} · ${artistNames(t.artists)}` : 'OpenSound';
-  }
+  const changed = t !== pt || s.isPlaying !== prev.isPlaying || s.want !== prev.want || s.duration !== prev.duration;
+  if (t !== pt) document.title = t ? `${t.title} · ${artistNames(t.artists)}` : 'OpenSound';
+  const now = Date.now();
+  if (!changed && (s.position === prev.position || now - lastSent < 1000)) return;
+  lastSent = now;
+  bridge()?.player.sendState({ track: t || null, playing: s.isPlaying, want: s.want, position: s.position, duration: s.duration, lang: getLang() });
 });

@@ -1,6 +1,8 @@
 // Branche le lecteur : position, raccourcis clavier, touches multimédia, contrôles média du système.
 import { useEffect } from 'react';
+import { bridge } from './api';
 import { startMediaSession } from './mediaSession';
+import { useLibrary } from '../store/library';
 import { usePlayer } from '../store/player';
 import { useUi } from '../store/ui';
 
@@ -16,6 +18,22 @@ export function useEngine() {
   }, []);
 
   useEffect(() => startMediaSession(), []);
+
+  // Commandes venues de la zone de notification, de la barre des tâches ou du mini-lecteur.
+  useEffect(() => {
+    const offCommand = bridge()?.player.onCommand((c) => {
+      const p = usePlayer.getState();
+      if (c.type === 'toggle') p.toggle();
+      else if (c.type === 'next') p.next(false);
+      else if (c.type === 'prev') p.prev();
+      else if (c.type === 'seek') p.seek(c.to);
+    });
+    const offPatch = bridge()?.onSettingsPatch((patch) => useLibrary.getState().updateSettings(patch));
+    return () => {
+      offCommand?.();
+      offPatch?.();
+    };
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

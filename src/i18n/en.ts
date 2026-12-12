@@ -122,6 +122,8 @@ export const en: Messages = {
     trackStuck: (title) => `“${title}” won't start. Skipping to the next song.`,
     errorCode: (code) => `error ${code}`,
     emptyList: 'empty list',
+    miniPlayer: 'Mini player',
+    openMain: 'Open the OpenSound window',
   },
   ytErrors: {
     2: 'Invalid video ID',
@@ -279,6 +281,8 @@ export const en: Messages = {
     integrations: 'Integrations',
     discord: 'Discord status',
     discordDesc: 'Show the current song on your Discord profile (Discord must be running).',
+    closeToTray: 'Keep running in the background',
+    closeToTrayDesc: 'Closing the window keeps the music playing: OpenSound stays in the notification area. To quit, right-click its icon.',
     data: 'My data',
     export: 'Export my library',
     import: 'Import a backup',

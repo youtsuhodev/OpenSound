@@ -48,6 +48,7 @@ YouTube changes its API responses often. When a parser breaks, refresh the fixtu
 - Keep queue logic in `src/lib/queue.ts` pure and unit-tested.
 - Types used by both the main process and the UI go in `shared/types.ts`.
 - No hardcoded UI text: add every string to both `src/i18n/fr.ts` and `src/i18n/en.ts`, then read it with `useT()` in components or `getT()` elsewhere. TypeScript fails if `en.ts` is missing a key.
+- The small PNG icons in `resources/` (notification area, Windows taskbar buttons) are generated: edit `scripts/render-icons.cjs`, then run `npx electron scripts/render-icons.cjs`.
 
 ## Adding a language
 

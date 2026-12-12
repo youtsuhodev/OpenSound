@@ -10,6 +10,9 @@ import type {
   Shelf,
   Track,
   UpdateStatus,
+  PlayerCommand,
+  NowPlaying,
+  Settings,
 } from '../../shared/types';
 import type { Contributor } from '../../shared/project';
 
@@ -41,7 +44,18 @@ interface Bridge {
     export(): Promise<Result<string>>;
     import(): Promise<Result<LibraryData>>;
   };
-  discord(t: Track | null, playing: boolean, position: number): void;
+  player: {
+    sendState(s: NowPlaying): void;
+    onCommand(cb: (c: PlayerCommand) => void): () => void;
+    command(c: PlayerCommand): void;
+    getState(): Promise<NowPlaying | null>;
+    onState(cb: (s: NowPlaying) => void): () => void;
+  };
+  window: {
+    mini(action: 'open' | 'close' | 'toggle'): void;
+    showMain(): void;
+  };
+  onSettingsPatch(cb: (p: Partial<Settings>) => void): () => void;
   app: {
     info(): Promise<AppInfo>;
     openExternal(url: string): Promise<void>;

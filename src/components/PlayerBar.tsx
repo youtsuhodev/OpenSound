@@ -13,6 +13,7 @@ import {
   Volume2,
   VolumeX,
   ListMusic,
+  PictureInPicture2,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -21,6 +22,7 @@ import { formatTime } from '../lib/format';
 import { openMenuAt, trackMenu } from '../lib/menus';
 import { usePlayer } from '../store/player';
 import { useUi } from '../store/ui';
+import { bridge } from '../lib/api';
 import { Cover } from './Cover';
 import { LikeButton } from './TrackList';
 
@@ -198,6 +200,9 @@ export function PlayerBar() {
           <ListMusic size={18} />
         </Btn>
         <VolumeControl />
+        <Btn label={t.player.miniPlayer} onClick={() => bridge().window.mini('toggle')}>
+          <PictureInPicture2 size={17} />
+        </Btn>
         <Btn label={fullscreen ? t.player.exitFullscreen : t.player.fullscreen} active={fullscreen} onClick={() => setFullscreen(!fullscreen)} disabled={!track}>
           <Maximize2 size={17} />
         </Btn>

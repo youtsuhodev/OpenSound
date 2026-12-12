@@ -142,6 +142,8 @@ export interface Settings {
   autoplay: boolean; // continuer avec une radio quand la file est finie
   discordRpc: boolean;
   checkUpdates: boolean; // vérifier les nouvelles versions au démarrage puis toutes les 6 h
+  closeToTray: boolean; // fermer la fenêtre laisse l'app (et la musique) dans la zone de notification
+  trayHintShown: boolean; // message « OpenSound continue en arrière-plan » déjà affiché
   uiLanguage: UiLanguage;
   language: string; // hl YouTube Music
   region: string; // gl YouTube Music
@@ -188,7 +190,24 @@ export const DEFAULT_SETTINGS: Settings = {
   autoplay: true,
   discordRpc: false,
   checkUpdates: true,
+  closeToTray: true,
+  trayHintShown: false,
   uiLanguage: 'auto',
   language: 'fr',
   region: 'FR',
 };
+
+/** État du lecteur envoyé par la fenêtre principale au processus principal (zone de notification, mini-lecteur, Discord). */
+export interface NowPlaying {
+  track: Track | null;
+  /** le son joue vraiment */
+  playing: boolean;
+  /** l'utilisateur veut que ça joue (même pendant le chargement) */
+  want: boolean;
+  position: number;
+  duration: number;
+  /** langue de l'interface, pour le mini-lecteur */
+  lang: 'fr' | 'en';
+}
+
+export type PlayerCommand = { type: 'toggle' } | { type: 'next' } | { type: 'prev' } | { type: 'seek'; to: number };
