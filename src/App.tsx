@@ -5,6 +5,7 @@ import { ContextMenu } from './components/ContextMenu';
 import { NowPlaying } from './components/NowPlaying';
 import { PlayerBar } from './components/PlayerBar';
 import { RightPanel } from './components/RightPanel';
+import { TitleBar } from './components/TitleBar';
 import { Sidebar } from './components/Sidebar';
 import { Spinner } from './components/States';
 import { Toasts } from './components/Toasts';
@@ -68,6 +69,7 @@ export default function App() {
 
   return (
     <div className="flex h-full flex-col">
+      <TitleBar />
       <div className="flex min-h-0 flex-1">
         <Sidebar />
         <main className="relative m-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-panel">

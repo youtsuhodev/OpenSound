@@ -41,6 +41,8 @@ function useDevDataFolder() {
 const isDev = process.env.OPENSOUND_DEV === '1';
 const RENDERER_DIR = path.join(__dirname, '..', '..', 'dist');
 const PREFERRED_PORT = 47821;
+/** hauteur de la barre de titre, en px (h-9 dans TitleBar.tsx) */
+const TITLE_BAR_HEIGHT = 36;
 
 // Touches multimédia, panneau média du système et casques Bluetooth passent par
 // navigator.mediaSession (src/lib/mediaSession.ts). Ne pas capter les touches
@@ -105,6 +107,12 @@ async function createWindow() {
     title: 'OpenSound',
     backgroundColor: '#0f0f12',
     autoHideMenuBar: true,
+    // Barre de titre de l'app (src/components/TitleBar.tsx) ; les boutons de la
+    // fenêtre restent ceux du système, aux couleurs de l'app.
+    titleBarStyle: 'hidden',
+    ...(process.platform === 'darwin'
+      ? { titleBarOverlay: true, trafficLightPosition: { x: 12, y: 11 } }
+      : { titleBarOverlay: { color: '#0f0f12', symbolColor: '#a0a0ad', height: TITLE_BAR_HEIGHT } }),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

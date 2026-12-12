@@ -32,10 +32,6 @@ export function Sidebar() {
 
   return (
     <nav aria-label={t.nav.label} className="flex w-60 shrink-0 flex-col gap-2 bg-bg p-2 pr-0">
-      <div className="flex items-center gap-2 px-3 py-3">
-        <img src="./icon.svg" alt="" className="size-7" />
-        <span className="font-display text-lg font-bold tracking-tight">OpenSound</span>
-      </div>
       <div className="space-y-0.5">
         {nav.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} className={item}>

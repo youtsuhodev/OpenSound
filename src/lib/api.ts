@@ -27,6 +27,7 @@ export interface AppInfo {
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
 interface Bridge {
+  platform: string;
   ytm: {
     search(q: string, filter?: SearchFilter): Promise<Result<SearchResults>>;
     suggestions(q: string): Promise<Result<string[]>>;

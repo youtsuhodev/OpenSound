@@ -11,6 +11,7 @@ function listen<T>(channel: string, cb: (v: T) => void) {
 }
 
 const api = {
+  platform: process.platform,
   ytm: {
     search: (q: string, filter: SearchFilter = 'all') => ipcRenderer.invoke('ytm:search', q, filter),
     suggestions: (q: string) => ipcRenderer.invoke('ytm:suggestions', q),
