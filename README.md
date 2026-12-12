@@ -1,5 +1,12 @@
 <div align="center">
 
+[![Downloads](https://img.shields.io/github/downloads/youtsuhodev/OpenSound/total?label=downloads&color=2ea44f)](https://github.com/youtsuhodev/OpenSound/releases)
+[![Latest release](https://img.shields.io/github/v/release/youtsuhodev/OpenSound?sort=semver&label=release)](https://github.com/youtsuhodev/OpenSound/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/youtsuhodev/OpenSound/ci.yml?branch=main&label=CI)](https://github.com/youtsuhodev/OpenSound/actions/workflows/ci.yml)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-informational)](https://github.com/youtsuhodev/OpenSound/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/youtsuhodev/OpenSound?style=flat&color=yellow)](https://github.com/youtsuhodev/OpenSound/stargazers)
+
 <img src="assets/icon.svg" width="88" alt="OpenSound logo" />
 
 # OpenSound
@@ -48,12 +55,12 @@ Search anything, build playlists, follow synced lyrics, and let the radio take o
 
 ## 🚀 Getting started
 
-**Download** the installer for Windows, macOS or Linux from the [latest release](https://github.com/nightcordlegit/OpenSound/releases/latest).
+**Download** the installer for Windows, macOS or Linux from the [latest release](https://github.com/youtsuhodev/OpenSound/releases/latest).
 
 Or build it yourself. You need [Node.js](https://nodejs.org) 20 or newer.
 
 ```bash
-git clone https://github.com/nightcordlegit/OpenSound.git
+git clone https://github.com/youtsuhodev/OpenSound.git
 cd OpenSound
 npm install
 npm start
@@ -131,7 +138,7 @@ Not sure where to start? Any of these would make a great first PR:
 - 🪟 **Mini player** window that stays on top.
 - ⌨️ **Customizable keyboard shortcuts**.
 - 🔍 **Search history** and recent searches.
-- 🐛 Found a bug? [Open an issue](https://github.com/nightcordlegit/OpenSound/issues) with steps to reproduce it. Even better, send the fix!
+- 🐛 Found a bug? [Open an issue](https://github.com/youtsuhodev/OpenSound/issues) with steps to reproduce it. Even better, send the fix!
 
 ### Code style
 
