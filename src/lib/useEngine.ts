@@ -1,6 +1,6 @@
-// Branche le lecteur : position, raccourcis clavier, touches multimédia.
+// Branche le lecteur : position, raccourcis clavier, touches multimédia, contrôles média du système.
 import { useEffect } from 'react';
-import { bridge } from './api';
+import { startMediaSession } from './mediaSession';
 import { usePlayer } from '../store/player';
 import { useUi } from '../store/ui';
 
@@ -14,6 +14,8 @@ export function useEngine() {
     const id = setInterval(() => usePlayer.getState().tick(), 250);
     return () => clearInterval(id);
   }, []);
+
+  useEffect(() => startMediaSession(), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -43,16 +45,8 @@ export function useEngine() {
       }
     };
     window.addEventListener('keydown', onKey);
-    const off = bridge()?.onMediaKey((k) => {
-      const p = usePlayer.getState();
-      if (k === 'playpause') p.toggle();
-      else if (k === 'next') p.next(false);
-      else if (k === 'prev') p.prev();
-      else if (k === 'stop' && p.isPlaying) p.toggle();
-    });
     return () => {
       window.removeEventListener('keydown', onKey);
-      off?.();
     };
   }, []);
 }

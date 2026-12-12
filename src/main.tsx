@@ -15,4 +15,5 @@ createRoot(document.getElementById('root')!).render(
 // Accès aux stores pour les tests automatiques et le débogage.
 import { useLibrary } from './store/library';
 import { usePlayer } from './store/player';
-(window as unknown as { __opensound: unknown }).__opensound = { player: usePlayer, library: useLibrary };
+import { runMediaAction } from './lib/mediaSession';
+(window as unknown as { __opensound: unknown }).__opensound = { player: usePlayer, library: useLibrary, mediaAction: runMediaAction };

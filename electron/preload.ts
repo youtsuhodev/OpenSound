@@ -37,11 +37,6 @@ const api = {
       return () => ipcRenderer.removeListener('update:status', h);
     },
   },
-  onMediaKey: (cb: (key: string) => void) => {
-    const h = (_: unknown, k: string) => cb(k);
-    ipcRenderer.on('media-key', h);
-    return () => ipcRenderer.removeListener('media-key', h);
-  },
 };
 
 export type OpenSoundApi = typeof api;

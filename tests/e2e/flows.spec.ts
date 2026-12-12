@@ -391,15 +391,23 @@ test('raccourcis clavier et touches multimédia', async () => {
   await page.keyboard.press('Space');
   await waitPlaying(page);
 
-  const send = (k: string) => L.app.evaluate(({ BrowserWindow }, key) => BrowserWindow.getAllWindows()[0].webContents.send('media-key', key), k);
-  await send('playpause');
-  await waitFor(state, (x) => !x!.isPlaying, 8_000, 'touche lecture/pause');
-  await send('playpause');
+  // Contrôles média du système (touches multimédia, casque, panneau média)
+  const session = () =>
+    store(page, '({ title: navigator.mediaSession.metadata?.title, artist: navigator.mediaSession.metadata?.artist, state: navigator.mediaSession.playbackState })') as Promise<{ title?: string; artist?: string; state: string }>;
+  const cur = (await state())!;
+  await waitFor(session, (x) => x.title === cur.title && x.state === 'playing', 5_000, 'infos dans le panneau média');
+  const send = (a: string) => store(page, `window.__opensound.mediaAction('${a}')`);
+  await send('pause');
+  await waitFor(state, (x) => !x!.isPlaying, 8_000, 'pause depuis le système');
+  expect((await session()).state).toBe('paused');
+  await send('play');
   await waitPlaying(page);
   const i = (await state())!.index;
-  await send('next');
-  await waitFor(state, (x) => x!.index === i + 1, 10_000, 'touche suivant');
+  await send('nexttrack');
+  await waitFor(state, (x) => x!.index === i + 1, 10_000, 'suivant depuis le système');
   await waitPlaying(page);
+  const next = (await state())!;
+  await waitFor(session, (x) => x.title === next.title, 5_000, 'panneau média mis à jour');
 });
 
 test('vidéo non intégrable : une autre version est cherchée automatiquement', async () => {

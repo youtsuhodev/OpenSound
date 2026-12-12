@@ -54,7 +54,6 @@ interface Bridge {
     install(): Promise<void>;
     onStatus(cb: (s: UpdateStatus) => void): () => void;
   };
-  onMediaKey(cb: (key: string) => void): () => void;
 }
 
 declare global {

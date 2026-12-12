@@ -1,6 +1,6 @@
 // Processus principal Electron : fenêtre, serveur local de l'interface, IPC.
 
-import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, net, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, shell } from 'electron';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -41,9 +41,9 @@ const isDev = process.env.OPENSOUND_DEV === '1';
 const RENDERER_DIR = path.join(__dirname, '..', '..', 'dist');
 const PREFERRED_PORT = 47821;
 
-// Les touches multimédia sont gérées par nous (globalShortcut), pas par Chromium,
-// sinon elles agiraient directement sur le lecteur YouTube intégré.
-app.commandLine.appendSwitch('disable-features', 'HardwareMediaKeyHandling');
+// Touches multimédia, panneau média du système et casques Bluetooth passent par
+// navigator.mediaSession (src/lib/mediaSession.ts). Ne pas capter les touches
+// avec globalShortcut : Chromium désactive alors l'intégration au système.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 let win: BrowserWindow | null = null;
@@ -253,23 +253,6 @@ async function loadContributors(): Promise<Contributor[]> {
   }
 }
 
-function registerMediaKeys() {
-  const send = (k: string) => win?.webContents.send('media-key', k);
-  const keys: [string, string][] = [
-    ['MediaPlayPause', 'playpause'],
-    ['MediaNextTrack', 'next'],
-    ['MediaPreviousTrack', 'prev'],
-    ['MediaStop', 'stop'],
-  ];
-  for (const [acc, k] of keys) {
-    try {
-      globalShortcut.register(acc, () => send(k));
-    } catch {
-      /* déjà pris par une autre app */
-    }
-  }
-}
-
 if (!app.requestSingleInstanceLock()) {
   console.log(`OpenSound est déjà ouvert (${app.getPath('userData')}) : la fenêtre existante passe au premier plan.`);
   app.quit();
@@ -294,13 +277,11 @@ if (!app.requestSingleInstanceLock()) {
     updater = new Updater((st) => win?.webContents.send('update:status', st));
     updater.setEnabled(s.checkUpdates);
     setupIpc();
-    registerMediaKeys();
     await createWindow();
   });
 
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => {
-    globalShortcut.unregisterAll();
     library?.flush();
     discord.destroy();
   });

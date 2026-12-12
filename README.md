@@ -30,6 +30,7 @@ Search anything, build playlists, follow synced lyrics, and let the radio take o
 - **Full-screen "now playing" view** for when the music is the only thing that matters.
 - **Picks up where you left off**: queue, track and position are restored on restart.
 - **Keyboard first**: `Space`, `Ctrl+←/→` (previous/next track), `Ctrl+↑/↓` (volume), `←/→` (back or forward 10 s). Hardware media keys work too.
+- **System media controls**: the current song, artist, album and cover show up in the Windows media panel, the macOS Control Center and Linux media widgets (MPRIS). Play/pause, next, previous and seeking work from there, from Bluetooth headphones and from your keyboard's media keys.
 - **Self-healing playback**: if a track can't be embedded, OpenSound finds another version of the same song. If playback stalls, it recovers on its own.
 - **Backup and restore** your whole library as a single JSON file.
 - **Discord Rich Presence**, if you want it.
