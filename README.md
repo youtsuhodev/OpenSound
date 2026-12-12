@@ -68,6 +68,8 @@ npm start
 
 Your data lives in a single `library.json` file in the app's user data folder: `%APPDATA%/opensound` on Windows. It is written atomically with a `.bak` copy. The **Settings → Open data folder** button takes you straight there.
 
+When run from source (`npm start`, `npm run dev`), OpenSound uses a separate `%APPDATA%/opensound-dev` folder instead, so it can run next to the installed app without touching your real library. On the first run it starts with a copy of the installed app's library.
+
 ## 🧠 How it works
 
 OpenSound is an **Electron 45 + React 19 + Tailwind 4 + Zustand** app, written in TypeScript from end to end.

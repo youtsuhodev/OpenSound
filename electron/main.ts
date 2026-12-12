@@ -16,6 +16,26 @@ import { YTMusic } from './ytmusic';
 
 // Isolation des données pour les tests automatiques.
 if (process.env.OPENSOUND_USER_DATA) app.setPath('userData', process.env.OPENSOUND_USER_DATA);
+else if (!app.isPackaged) useDevDataFolder();
+
+/**
+ * Lancée depuis les sources (npm start), l'app utilise « OpenSound-dev » au lieu du
+ * dossier de la version installée : les deux peuvent tourner en même temps, et le
+ * développement ne touche pas à la vraie bibliothèque. Au premier lancement, la
+ * bibliothèque de la version installée y est copiée.
+ */
+function useDevDataFolder() {
+  const installed = app.getPath('userData');
+  const dev = `${installed}-dev`;
+  if (!fs.existsSync(dev)) {
+    fs.mkdirSync(dev, { recursive: true });
+    for (const f of ['library.json', 'library.json.bak']) {
+      const src = path.join(installed, f);
+      if (fs.existsSync(src)) fs.copyFileSync(src, path.join(dev, f));
+    }
+  }
+  app.setPath('userData', dev);
+}
 
 const isDev = process.env.OPENSOUND_DEV === '1';
 const RENDERER_DIR = path.join(__dirname, '..', '..', 'dist');
@@ -249,6 +269,7 @@ function registerMediaKeys() {
 }
 
 if (!app.requestSingleInstanceLock()) {
+  console.log(`OpenSound est déjà ouvert (${app.getPath('userData')}) : la fenêtre existante passe au premier plan.`);
   app.quit();
 } else {
   app.on('second-instance', () => {
