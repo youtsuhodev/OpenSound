@@ -299,6 +299,13 @@ export const fr = {
     aboutUsage:
       "Usage personnel uniquement. La musique est lue avec le lecteur officiel de YouTube, qui doit rester visible ; les publicités éventuelles sont celles de YouTube. Les catalogues et métadonnées viennent de YouTube Music, les paroles de LRCLIB.",
     aboutRedistribute: 'Ne pas revendre ni redistribuer cette application.',
+    createdBy: 'Créé par',
+    contributors: 'Contributeurs',
+    contributions: (n: number) => `${n} contribution${n > 1 ? 's' : ''}`,
+    noContributors: "Pas encore d'autres contributeurs. Les vôtres sont les bienvenues !",
+    contributorsOffline: 'Impossible de charger la liste (pas de connexion ?).',
+    github: 'Voir sur GitHub',
+    reportBug: 'Signaler un bug',
   },
 };
 

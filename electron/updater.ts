@@ -9,9 +9,9 @@
 import { app, net } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import type { UpdateStatus } from '../shared/types';
+import { REPO } from '../shared/project';
 import { compareVersions } from '../shared/version';
 
-const REPO = 'youtsuhodev/OpenSound';
 const RELEASES_URL = `https://github.com/${REPO}/releases/latest`;
 const FIRST_CHECK_MS = 10_000;
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;

@@ -299,5 +299,12 @@ export const en: Messages = {
     aboutUsage:
       'Personal use only. Music plays through the official YouTube player, which must stay visible; any ads are YouTube’s. Catalogs and metadata come from YouTube Music, lyrics from LRCLIB.',
     aboutRedistribute: 'Do not sell or redistribute this app.',
+    createdBy: 'Created by',
+    contributors: 'Contributors',
+    contributions: (n: number) => `${n} contribution${n > 1 ? 's' : ''}`,
+    noContributors: 'No other contributors yet. Yours are welcome!',
+    contributorsOffline: "Couldn't load the list (no connection?).",
+    github: 'View on GitHub',
+    reportBug: 'Report a bug',
   },
 };

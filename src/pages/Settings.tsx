@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { UiLanguage, UpdateStatus } from '../../shared/types';
 import { useT, type Messages } from '../i18n';
-import { bridge } from '../lib/api';
+import { CREATOR, REPO_URL, bugReportUrl, type Contributor } from '../../shared/project';
+import { bridge, type AppInfo } from '../lib/api';
 import { saveNow, useLibrary } from '../store/library';
 import { toast } from '../store/ui';
 import { checkForUpdates, installUpdate, openReleasePage, useUpdate } from '../store/update';
@@ -35,6 +36,69 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <h2 className="mb-1 font-display text-lg font-bold">{title}</h2>
       <div className="divide-y divide-line rounded-lg bg-raised/50 px-4">{children}</div>
     </section>
+  );
+}
+
+/** Photo de profil GitHub ; l'initiale s'affiche si l'image ne charge pas (hors ligne). */
+function Avatar({ login, src, size }: { login: string; src: string; size: string }) {
+  const [failed, setFailed] = useState(false);
+  return failed ? (
+    <span className={`${size} grid shrink-0 place-items-center rounded-full bg-hover text-sm font-bold uppercase`}>{login[0]}</span>
+  ) : (
+    <img src={src} alt="" onError={() => setFailed(true)} className={`${size} shrink-0 rounded-full bg-hover object-cover`} />
+  );
+}
+
+function Credits() {
+  const s = useT().settings;
+  const [list, setList] = useState<Contributor[] | null>(null);
+  useEffect(() => {
+    bridge().app.contributors().then(setList, () => setList([]));
+  }, []);
+  const open = (url: string) => bridge().app.openExternal(url);
+  const creator = list?.find((c) => c.login === CREATOR);
+  const others = list?.filter((c) => c.login !== CREATOR) ?? [];
+
+  return (
+    <>
+      <div className="py-3">
+        <span className="mb-2 block text-sm font-semibold">{s.createdBy}</span>
+        <button
+          data-testid="creator"
+          onClick={() => open(`https://github.com/${CREATOR}`)}
+          className="-mx-2 flex items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-hover"
+        >
+          <Avatar login={CREATOR} src={creator?.avatar ?? `https://github.com/${CREATOR}.png?size=96`} size="size-10" />
+          <span>
+            <span className="block text-sm font-semibold">{CREATOR}</span>
+            {creator && <span className="block text-xs text-muted">{s.contributions(creator.contributions)}</span>}
+          </span>
+        </button>
+      </div>
+      <div className="py-3">
+        <span className="mb-2 block text-sm font-semibold">{s.contributors}</span>
+        {list === null ? (
+          <span className="block text-sm text-muted">…</span>
+        ) : others.length ? (
+          <ul data-testid="contributors" className="flex flex-wrap gap-1">
+            {others.map((c) => (
+              <li key={c.login}>
+                <button
+                  onClick={() => open(c.url)}
+                  title={s.contributions(c.contributions)}
+                  className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm hover:bg-hover"
+                >
+                  <Avatar login={c.login} src={c.avatar} size="size-7" />
+                  {c.login}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <span className="block text-sm text-muted">{list.length ? s.noContributors : s.contributorsOffline}</span>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -73,7 +137,7 @@ export default function SettingsPage() {
   const s = t.settings;
   const upd = useUpdate((x) => x.status);
   const [checking, setChecking] = useState(false);
-  const [info, setInfo] = useState<{ version: string; dataPath: string; electron: string }>();
+  const [info, setInfo] = useState<AppInfo>();
   useEffect(() => {
     bridge().app.info().then(setInfo);
   }, []);
@@ -232,6 +296,23 @@ export default function SettingsPage() {
       </Section>
 
       <Section title={s.about}>
+        <Credits />
+        <div className="flex flex-wrap gap-2 py-3">
+          <button
+            data-testid="open-github"
+            onClick={() => bridge().app.openExternal(REPO_URL)}
+            className="rounded-full bg-fg px-4 py-1.5 text-sm font-semibold text-bg"
+          >
+            {s.github}
+          </button>
+          <button
+            data-testid="report-bug"
+            onClick={() => bridge().app.openExternal(bugReportUrl(info?.version, info?.os))}
+            className="rounded-full border border-line px-4 py-1.5 text-sm font-semibold hover:border-fg"
+          >
+            {s.reportBug}
+          </button>
+        </div>
         <div className="space-y-2 py-3 text-sm text-muted">
           <p>
             OpenSound {info?.version} · Electron {info?.electron}

@@ -25,6 +25,7 @@ const api = {
     info: () => ipcRenderer.invoke('app:info'),
     openExternal: (url: string) => ipcRenderer.invoke('app:openExternal', url),
     openDataFolder: () => ipcRenderer.invoke('app:openDataFolder'),
+    contributors: () => ipcRenderer.invoke('app:contributors'),
   },
   update: {
     get: (): Promise<UpdateStatus> => ipcRenderer.invoke('update:get'),

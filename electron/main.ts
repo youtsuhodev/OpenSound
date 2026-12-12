@@ -1,10 +1,12 @@
 // Processus principal Electron : fenêtre, serveur local de l'interface, IPC.
 
-import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, shell } from 'electron';
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, net, shell } from 'electron';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
+import os from 'node:os';
+import { REPO, type Contributor } from '../shared/project';
 import type { SearchFilter, Track } from '../shared/types';
 import { DiscordPresence } from './discord';
 import { LibraryStore } from './library';
@@ -196,11 +198,37 @@ function setupIpc() {
   ipcMain.handle('update:get', () => updater.get());
   ipcMain.handle('update:check', () => updater.check());
   ipcMain.handle('update:install', () => updater.install());
-  ipcMain.handle('app:info', () => ({ version: app.getVersion(), dataPath: app.getPath('userData'), electron: process.versions.electron }));
+  ipcMain.handle('app:info', () => ({
+    version: app.getVersion(),
+    dataPath: app.getPath('userData'),
+    electron: process.versions.electron,
+    os: `${os.type()} ${os.release()} (${process.arch})`,
+  }));
+  ipcMain.handle('app:contributors', () => loadContributors());
   ipcMain.handle('app:openExternal', (_e, url: string) => {
     if (/^https:\/\//.test(url)) shell.openExternal(url);
   });
   ipcMain.handle('app:openDataFolder', () => shell.openPath(app.getPath('userData')));
+}
+
+let contributors: Contributor[] | undefined;
+
+/** Contributeurs du dépôt GitHub (comptes de robots exclus), gardés en mémoire après le premier appel réussi. */
+async function loadContributors(): Promise<Contributor[]> {
+  if (contributors) return contributors;
+  try {
+    const res = await net.fetch(`https://api.github.com/repos/${REPO}/contributors?per_page=100`, {
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'OpenSound' },
+    });
+    if (!res.ok) return [];
+    const list = (await res.json()) as { login: string; avatar_url: string; html_url: string; contributions: number; type: string }[];
+    contributors = list
+      .filter((c) => c.type === 'User')
+      .map((c) => ({ login: c.login, avatar: c.avatar_url, url: c.html_url, contributions: c.contributions }));
+    return contributors;
+  } catch {
+    return [];
+  }
 }
 
 function registerMediaKeys() {

@@ -11,6 +11,15 @@ import type {
   Track,
   UpdateStatus,
 } from '../../shared/types';
+import type { Contributor } from '../../shared/project';
+
+export interface AppInfo {
+  version: string;
+  dataPath: string;
+  electron: string;
+  /** système, par exemple « Windows_NT 10.0.26100 (x64) » */
+  os: string;
+}
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -34,9 +43,10 @@ interface Bridge {
   };
   discord(t: Track | null, playing: boolean, position: number): void;
   app: {
-    info(): Promise<{ version: string; dataPath: string; electron: string }>;
+    info(): Promise<AppInfo>;
     openExternal(url: string): Promise<void>;
     openDataFolder(): Promise<void>;
+    contributors(): Promise<Contributor[]>;
   };
   update: {
     get(): Promise<UpdateStatus>;
