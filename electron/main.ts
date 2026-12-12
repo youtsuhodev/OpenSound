@@ -50,7 +50,7 @@ let win: BrowserWindow | null = null;
 let library: LibraryStore;
 let updater: Updater;
 const ytm = new YTMusic();
-const discord = new DiscordPresence();
+const discord = new DiscordPresence(() => mainText().discordDownload);
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -137,6 +137,7 @@ const MAIN_TEXT = {
     importTitle: 'Importer une sauvegarde',
     backupFilter: 'Sauvegarde OpenSound',
     backupFile: 'opensound-sauvegarde',
+    discordDownload: 'Télécharger OpenSound',
   },
   en: {
     offline: 'No internet connection',
@@ -144,6 +145,7 @@ const MAIN_TEXT = {
     importTitle: 'Import a backup',
     backupFilter: 'OpenSound backup',
     backupFile: 'opensound-backup',
+    discordDownload: 'Download OpenSound',
   },
 };
 function mainText() {

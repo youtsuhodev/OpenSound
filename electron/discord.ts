@@ -7,11 +7,13 @@
 
 import net from 'node:net';
 import { randomUUID } from 'node:crypto';
+import { REPO_URL } from '../shared/project';
 import type { Track } from '../shared/types';
 
 const CLIENT_ID = '1581057007643922582';
 const HANDSHAKE_TIMEOUT_MS = 2500;
 const RETRY_MS = 15_000;
+const DOWNLOAD_URL = `${REPO_URL}/releases/latest`;
 
 enum Op {
   Handshake = 0,
@@ -87,6 +89,9 @@ export class DiscordPresence {
   private connecting = false;
   private lastAttempt = 0;
   private last: { track: Track | null; playing: boolean; position: number } = { track: null, playing: false, position: 0 };
+
+  /** @param downloadLabel texte du bouton de téléchargement, dans la langue de l'interface */
+  constructor(private readonly downloadLabel: () => string) {}
 
   setEnabled(on: boolean) {
     if (on === this.enabled) return;
@@ -177,6 +182,8 @@ export class DiscordPresence {
         ...(image ? { large_image: image } : {}),
         large_text: (track.album?.name || 'OpenSound').slice(0, 128),
       },
+      // Visible par les autres sur le profil (Discord n'affiche pas les boutons à soi-même).
+      buttons: [{ label: this.downloadLabel().slice(0, 32), url: DOWNLOAD_URL }],
       instance: false,
     });
   }
