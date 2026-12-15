@@ -1,6 +1,6 @@
 // Processus principal Electron : fenêtre, serveur local de l'interface, IPC.
 
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, powerMonitor, shell } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net, powerMonitor, shell } from 'electron';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -13,6 +13,7 @@ import { DiscordPresence } from './discord';
 import { LibraryStore } from './library';
 import { Updater } from './updater';
 import { getLyrics } from './lyrics';
+import { fetchSpotify } from './spotify';
 import { YTMusic } from './ytmusic';
 
 // Isolation des données pour les tests automatiques.
@@ -232,6 +233,7 @@ function setupIpc() {
   ipcMain.handle('ytm:playlist', (_e, id: string) => wrap(() => ytm.playlist(String(id))));
   ipcMain.handle('ytm:shelf', (_e, id: string, params?: string) => wrap(() => ytm.browseShelf(String(id), params)));
   ipcMain.handle('ytm:upNext', (_e, videoId?: string, playlistId?: string) => wrap(() => ytm.upNext(videoId, playlistId)));
+  ipcMain.handle('import:spotify', (_e, type: 'playlist' | 'album', id: string) => wrap(() => fetchSpotify(type, String(id))));
   ipcMain.handle('lyrics:get', (_e, t: Track) =>
     wrap(() => getLyrics(t.title, t.artists?.[0]?.name || '', t.duration, t.album?.name)),
   );
@@ -291,6 +293,7 @@ function setupIpc() {
   ipcMain.handle('app:openExternal', (_e, url: string) => {
     if (/^https:\/\//.test(url)) shell.openExternal(url);
   });
+  ipcMain.handle('app:copy', (_e, text: string) => clipboard.writeText(String(text).slice(0, 10_000)));
   ipcMain.handle('app:openDataFolder', () => shell.openPath(app.getPath('userData')));
 }
 

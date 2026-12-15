@@ -2,6 +2,7 @@
 import type {
   AlbumPage,
   ArtistPage,
+  ImportSource,
   LibraryData,
   Lyrics,
   PlaylistPage,
@@ -39,6 +40,9 @@ interface Bridge {
     upNext(videoId?: string, playlistId?: string): Promise<Result<Track[]>>;
   };
   lyrics(t: Track): Promise<Result<Lyrics | null>>;
+  import: {
+    spotify(type: 'playlist' | 'album', id: string): Promise<Result<ImportSource>>;
+  };
   library: {
     get(): Promise<LibraryData>;
     set(d: LibraryData): Promise<boolean>;
@@ -61,6 +65,7 @@ interface Bridge {
     info(): Promise<AppInfo>;
     openExternal(url: string): Promise<void>;
     openDataFolder(): Promise<void>;
+    copy(text: string): Promise<void>;
     contributors(): Promise<Contributor[]>;
   };
   update: {
@@ -97,3 +102,4 @@ export const ytm = {
 };
 
 export const getLyrics = (t: Track) => unwrap(bridge().lyrics(t));
+export const fetchSpotify = (type: 'playlist' | 'album', id: string) => unwrap(bridge().import.spotify(type, id));

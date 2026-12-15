@@ -25,8 +25,13 @@ Search anything, build playlists, follow synced lyrics, and let the radio take o
 
 - **The whole YouTube Music catalog**: songs, albums, artists, playlists and music videos, with live search suggestions (`Ctrl+K`) and a "top result" card.
 - **Your library, stored locally**: liked songs, custom playlists (rename, reorder, drag and drop), saved albums and playlists, followed artists, and listening history.
+- **Smart playlists** that update themselves: *Most played*, *Recently added* and *Not played in 30 days*. Save any of them as a regular playlist.
+- **Import playlists** from a Spotify link (first 100 songs), a YouTube or YouTube Music playlist, or a CSV file (Exportify, Soundiiz, TuneMyMusic…). Each song is matched in the YouTube Music catalog, and the ones that can't be found are listed.
+- **New releases from the artists you follow**: OpenSound checks at startup, then every 12 hours, sends a notification and shows them at the top of the home page.
 - **A real queue**: play next, add to queue, drag to reorder, shuffle, repeat one or all. When the queue ends, an endless radio picks up from the last song.
 - **Synced lyrics** (via [LRCLIB](https://lrclib.net)) that scroll with the music. Click a line to jump to it.
+- **Playback speed** from 0.75× to 1.5×, kept between songs.
+- **Share a song**: copy its YouTube Music link, or "Title – Artist", from any song's menu.
 - **Full-screen "now playing" view** for when the music is the only thing that matters.
 - **Picks up where you left off**: queue, track and position are restored on restart.
 - **Keyboard first**: `Space`, `Ctrl+←/→` (previous/next track), `Ctrl+↑/↓` (volume), `←/→` (back or forward 10 s). Hardware media keys work too.

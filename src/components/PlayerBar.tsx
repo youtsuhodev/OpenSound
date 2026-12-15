@@ -1,4 +1,5 @@
 import {
+  Check,
   Loader2,
   Maximize2,
   MicVocal,
@@ -20,7 +21,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useT } from '../i18n';
 import { formatTime } from '../lib/format';
 import { openMenuAt, trackMenu } from '../lib/menus';
-import { usePlayer } from '../store/player';
+import { RATES, usePlayer } from '../store/player';
 import { useUi } from '../store/ui';
 import { bridge } from '../lib/api';
 import { Cover } from './Cover';
@@ -103,6 +104,35 @@ function VolumeControl() {
         onChange={(e) => setVolume(Number(e.target.value))}
       />
     </div>
+  );
+}
+
+/** Vitesse de lecture : le bouton affiche la vitesse, un clic ouvre la liste. */
+function SpeedControl() {
+  const rate = usePlayer((s) => s.rate);
+  const setRate = usePlayer((s) => s.setRate);
+  const t = useT();
+  const label = `${t.speed.label} (${t.speed.value(rate)})`;
+  return (
+    <button
+      data-testid="speed"
+      aria-label={label}
+      title={label}
+      aria-haspopup="menu"
+      onClick={(e) =>
+        openMenuAt(
+          e,
+          RATES.map((r) => ({
+            label: r === 1 ? `${t.speed.value(r)} (${t.speed.normal})` : t.speed.value(r),
+            icon: r === rate ? <Check /> : undefined,
+            onClick: () => setRate(r),
+          })),
+        )
+      }
+      className={`min-w-10 rounded-full px-1.5 py-2 text-xs font-semibold tabular-nums transition ${rate !== 1 ? 'text-accent' : 'text-muted hover:text-fg'}`}
+    >
+      {t.speed.value(rate)}
+    </button>
   );
 }
 
@@ -199,6 +229,7 @@ export function PlayerBar() {
         <Btn label={t.player.queue} active={panel === 'queue'} onClick={() => setPanel('queue')}>
           <ListMusic size={18} />
         </Btn>
+        <SpeedControl />
         <VolumeControl />
         <Btn label={t.player.miniPlayer} onClick={() => bridge().window.mini('toggle')}>
           <PictureInPicture2 size={17} />

@@ -23,6 +23,9 @@ const api = {
     upNext: (videoId?: string, playlistId?: string) => ipcRenderer.invoke('ytm:upNext', videoId, playlistId),
   },
   lyrics: (t: Track) => ipcRenderer.invoke('lyrics:get', t),
+  import: {
+    spotify: (type: 'playlist' | 'album', id: string) => ipcRenderer.invoke('import:spotify', type, id),
+  },
   library: {
     get: (): Promise<LibraryData> => ipcRenderer.invoke('library:get'),
     set: (d: LibraryData) => ipcRenderer.invoke('library:set', d),
@@ -47,6 +50,7 @@ const api = {
     info: () => ipcRenderer.invoke('app:info'),
     openExternal: (url: string) => ipcRenderer.invoke('app:openExternal', url),
     openDataFolder: () => ipcRenderer.invoke('app:openDataFolder'),
+    copy: (text: string) => ipcRenderer.invoke('app:copy', text),
     contributors: () => ipcRenderer.invoke('app:contributors'),
   },
   update: {

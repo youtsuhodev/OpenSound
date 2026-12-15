@@ -111,7 +111,7 @@ export function startMediaSession(): () => void {
     if (t && s.duration > 0 && now - lastPosAt > 1000) {
       lastPosAt = now;
       try {
-        ms.setPositionState({ duration: s.duration, position: Math.min(s.position, s.duration), playbackRate: s.isPlaying ? 1 : 0 });
+        ms.setPositionState({ duration: s.duration, position: Math.min(s.position, s.duration), playbackRate: s.isPlaying ? s.rate : 0 });
       } catch {
         /* position incohérente pendant un changement de titre */
       }

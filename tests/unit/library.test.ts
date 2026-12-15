@@ -24,6 +24,23 @@ describe('bibliothèque', () => {
     expect(normalizeLibrary('nimporte quoi')).toEqual(emptyLibrary());
   });
 
+  it("compte les écoutes : reprend l'historique d'une ancienne bibliothèque, puis valide", () => {
+    const old = normalizeLibrary({ history: [{ track, playedAt: 1000 }] });
+    expect(old.stats).toEqual({ [track.videoId]: { track, count: 1, lastPlayedAt: 1000 } });
+    expect(old.releases).toEqual({ checkedAt: 0, known: {}, found: [] });
+    const d = normalizeLibrary({
+      history: [{ track, playedAt: 1000 }],
+      stats: { [track.videoId]: { track, count: 4, lastPlayedAt: 5 }, autre: { track, count: 2 }, zero: { track: { ...track, videoId: 'zero' }, count: 0 } },
+      releases: { checkedAt: 7, known: { A: ['x', 3] }, found: [{ id: 'r', title: 'R', artistId: 'A' }, { id: 'sans titre' }] },
+    });
+    expect(Object.keys(d.stats)).toEqual([track.videoId]);
+    expect(d.stats[track.videoId].count).toBe(4);
+    expect(d.releases.known).toEqual({ A: ['x'] });
+    expect(d.releases.found).toHaveLength(1);
+    expect(d.settings.playbackRate).toBe(1);
+    expect(d.settings.releaseAlerts).toBe(true);
+  });
+
   it('enregistre, relit, et garde une copie de secours', () => {
     const dir = tmp();
     const a = new LibraryStore(dir);

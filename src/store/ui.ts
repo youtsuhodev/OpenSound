@@ -26,6 +26,9 @@ interface UiState {
 
   fullscreen: boolean;
   setFullscreen(v: boolean): void;
+
+  importOpen: boolean;
+  setImportOpen(v: boolean): void;
 }
 
 let toastId = 0;
@@ -54,6 +57,9 @@ export const useUi = create<UiState>((set, get) => ({
 
   fullscreen: false,
   setFullscreen: (fullscreen) => set({ fullscreen }),
+
+  importOpen: false,
+  setImportOpen: (importOpen) => set({ importOpen, menu: null }),
 }));
 
 export const toast = (text: string, tone?: Toast['tone']) => useUi.getState().toast(text, tone);

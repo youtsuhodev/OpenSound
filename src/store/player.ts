@@ -24,6 +24,8 @@ interface PlayerState extends Q.QueueState {
   duration: number;
   volume: number;
   muted: boolean;
+  /** vitesse de lecture */
+  rate: number;
   context: PlayContext | null;
   /** titres déjà essayés pour remplacer une vidéo non intégrable */
   attempts: Record<string, number>;
@@ -45,6 +47,7 @@ interface PlayerState extends Q.QueueState {
   seek(sec: number): void;
   setVolume(v: number): void;
   toggleMute(): void;
+  setRate(r: number): void;
   toggleShuffle(): void;
   cycleRepeat(): void;
 
@@ -56,10 +59,15 @@ interface PlayerState extends Q.QueueState {
 }
 
 const REPEAT_ORDER: RepeatMode[] = ['off', 'all', 'one'];
+/** vitesses proposées */
+export const RATES = [0.75, 1, 1.25, 1.5];
+const validRate = (r: unknown) => (typeof r === 'number' && r >= 0.25 && r <= 2 ? r : 1);
+/** un titre compte comme écouté après 30 s (ou la moitié d'un titre plus court) */
+const PLAY_COUNT_AFTER = 30;
 
 // Surveillance des blocages : dernière progression, relance déjà tentée,
 // dernière commande envoyée (pour distinguer nos pauses de celles du lecteur).
-const watch = { progressAt: 0, retried: false, commandAt: 0 };
+const watch = { progressAt: 0, retried: false, commandAt: 0, counted: false };
 const STALL_RETRY_MS = 5000;
 const STALL_SKIP_MS = 18000;
 
@@ -72,6 +80,8 @@ export const usePlayer = create<PlayerState>((set, get) => {
     watch.progressAt = Date.now();
     watch.retried = false;
     watch.commandAt = Date.now();
+    // Reprise en cours de titre (redémarrage) : ce n'est pas une nouvelle écoute.
+    watch.counted = start > 0;
     yt.load(t.videoId, start, autoplay);
     if (autoplay) useLibrary.getState().addHistory(t);
     if (get().index >= get().queue.length - 2) extendWithRadio();
@@ -108,6 +118,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     duration: 0,
     volume: 0.8,
     muted: false,
+    rate: 1,
     context: null,
     attempts: {},
     radioLoading: false,
@@ -201,6 +212,8 @@ export const usePlayer = create<PlayerState>((set, get) => {
         return;
       }
       if (auto && i === s.index) {
+        // Répétition du titre : une nouvelle écoute
+        watch.counted = false;
         yt.seek(0);
         yt.play();
         return;
@@ -260,6 +273,13 @@ export const usePlayer = create<PlayerState>((set, get) => {
       yt.setVolume(get().volume, muted);
     },
 
+    setRate(r) {
+      const rate = validRate(r);
+      set({ rate });
+      yt.setRate(rate);
+      useLibrary.getState().updateSettings({ playbackRate: rate });
+    },
+
     toggleShuffle() {
       set((s) => Q.toggleShuffle(s));
     },
@@ -274,6 +294,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
       console.debug('[yt] état', state, t?.videoId, loaded);
       if (state === STATE.PLAYING) {
         watch.progressAt = Date.now();
+        yt.applyRate();
         set({ isPlaying: true, want: true, buffering: false, duration: yt.duration() || get().duration });
       } else if (state === STATE.PAUSED) {
         // Pause qui ne vient pas de nous (clic dans la vidéo) : on la respecte.
@@ -333,6 +354,12 @@ export const usePlayer = create<PlayerState>((set, get) => {
         if (position > get().position) watch.progressAt = now;
         set({ position, duration });
       }
+      // Nombre d'écoutes (playlists intelligentes)
+      const s0 = get();
+      if (!watch.counted && s0.isPlaying && duration > 0 && position >= Math.min(PLAY_COUNT_AFTER, duration / 2)) {
+        watch.counted = true;
+        useLibrary.getState().countPlay(get().current()!);
+      }
       // Chien de garde : on veut jouer mais rien n'avance (chargement bloqué).
       const s = get();
       const st = yt.state();
@@ -366,8 +393,10 @@ export const usePlayer = create<PlayerState>((set, get) => {
     restore() {
       const lib = useLibrary.getState();
       const p = lib.player;
-      set({ volume: lib.settings.volume });
+      const rate = validRate(lib.settings.playbackRate);
+      set({ volume: lib.settings.volume, rate });
       yt.setVolume(lib.settings.volume, false);
+      yt.setRate(rate);
       if (p && p.queue.length && p.index >= 0 && p.index < p.queue.length) {
         set({ queue: p.queue, index: p.index, shuffle: p.shuffle, repeat: p.repeat, originalQueue: p.originalQueue });
         loadCurrent(false, Math.max(0, p.position - 2));

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { UiLanguage, UpdateStatus } from '../../shared/types';
-import { useT, type Messages } from '../i18n';
+import { getLang, useT, type Messages } from '../i18n';
 import { CREATOR, REPO_URL, bugReportUrl, type Contributor } from '../../shared/project';
 import { bridge, type AppInfo } from '../lib/api';
+import { checkReleases } from '../lib/releaseCheck';
 import { saveNow, useLibrary } from '../store/library';
 import { toast } from '../store/ui';
 import { checkForUpdates, installUpdate, openReleasePage, useUpdate } from '../store/update';
@@ -121,6 +122,56 @@ function updateText(t: Messages['update'], u: UpdateStatus | null, checking: boo
   }
 }
 
+/** Réglage des nouvelles sorties : activation, dernière vérification, vérification à la demande. */
+function ReleaseSettings() {
+  const t = useT().releases;
+  const enabled = useLibrary((s) => s.settings.releaseAlerts);
+  const checkedAt = useLibrary((s) => s.releases.checkedAt);
+  const following = useLibrary((s) => s.artists.length);
+  const update = useLibrary((s) => s.updateSettings);
+  const [checking, setChecking] = useState(false);
+  const [result, setResult] = useState<number | null>(null);
+  const status = !following
+    ? t.noArtists
+    : checking
+      ? t.checking
+      : result !== null
+        ? result
+          ? t.found(result)
+          : t.none
+        : checkedAt
+          ? t.lastCheck(new Date(checkedAt).toLocaleString(getLang(), { dateStyle: 'medium', timeStyle: 'short' }))
+          : t.neverChecked;
+  return (
+    <>
+      <Toggle testId="toggle-releases" label={t.toggle} desc={t.settingDesc} checked={enabled} onChange={(v) => update({ releaseAlerts: v })} />
+      {enabled && (
+        <div className="flex items-center justify-between gap-6 py-3">
+          <span data-testid="releases-status" className="text-sm text-muted">
+            {status}
+          </span>
+          <button
+            data-testid="check-releases"
+            disabled={checking || !following}
+            onClick={async () => {
+              setChecking(true);
+              try {
+                const found = await checkReleases(true);
+                if (found) setResult(found.length);
+              } finally {
+                setChecking(false);
+              }
+            }}
+            className="shrink-0 rounded-full border border-line px-4 py-1.5 text-sm font-semibold hover:border-fg disabled:opacity-40"
+          >
+            {t.checkNow}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
 const LOCALES = [
   { hl: 'fr', gl: 'FR', label: 'Français (France)' },
   { hl: 'fr', gl: 'BE', label: 'Français (Belgique)' },
@@ -202,6 +253,10 @@ export default function SettingsPage() {
             ))}
           </select>
         </label>
+      </Section>
+
+      <Section title={t.releases.setting}>
+        <ReleaseSettings />
       </Section>
 
       <Section title={s.integrations}>

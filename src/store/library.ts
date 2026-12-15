@@ -7,7 +7,9 @@ import {
   DEFAULT_SETTINGS,
   type FollowedArtist,
   type LibraryData,
+  type LibraryTrack,
   type PlayerSnapshot,
+  type ReleaseWatch,
   type SavedCollection,
   type Settings,
   type Track,
@@ -39,6 +41,10 @@ interface LibraryState extends LibraryData {
 
   addHistory(t: Track): void;
   clearHistory(): void;
+  /** une écoute de plus (titre écouté assez longtemps) */
+  countPlay(t: Track): void;
+
+  setReleases(r: ReleaseWatch): void;
 
   updateSettings(p: Partial<Settings>): void;
   savePlayer(p: PlayerSnapshot): void;
@@ -55,6 +61,12 @@ const slim = (t: Track): Track => ({
   isVideo: t.isVideo,
 });
 
+/** Copie d'un titre datée de son ajout à la bibliothèque. */
+const stamp = (t: Track, at = Date.now()): LibraryTrack => ({ ...slim(t), addedAt: at });
+
+/** même valeur que MAX_STATS dans electron/library.ts */
+const MAX_STATS = 5000;
+
 const empty: LibraryData = {
   version: 1,
   liked: [],
@@ -62,6 +74,8 @@ const empty: LibraryData = {
   saved: [],
   artists: [],
   history: [],
+  stats: {},
+  releases: { checkedAt: 0, known: {}, found: [] },
   settings: { ...DEFAULT_SETTINGS },
 };
 
@@ -80,14 +94,14 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   isLiked: (id) => get().liked.some((t) => t.videoId === id),
   toggleLike(t) {
     const liked = get().isLiked(t.videoId);
-    set((s) => ({ liked: liked ? s.liked.filter((x) => x.videoId !== t.videoId) : [slim(t), ...s.liked] }));
+    set((s) => ({ liked: liked ? s.liked.filter((x) => x.videoId !== t.videoId) : [stamp(t), ...s.liked] }));
     return !liked;
   },
 
   createPlaylist(name, tracks = []) {
     const id = uid();
     const now = Date.now();
-    const p: UserPlaylist = { id, name: name.trim() || getT().playlist.newPlaylist, tracks: tracks.map(slim), createdAt: now, updatedAt: now };
+    const p: UserPlaylist = { id, name: name.trim() || getT().playlist.newPlaylist, tracks: tracks.map((t) => stamp(t, now)), createdAt: now, updatedAt: now };
     set((s) => ({ playlists: [p, ...s.playlists] }));
     return id;
   },
@@ -107,7 +121,8 @@ export const useLibrary = create<LibraryState>((set, get) => ({
       playlists: s.playlists.map((p) => {
         if (p.id !== id) return p;
         const have = new Set(p.tracks.map((t) => t.videoId));
-        const fresh = tracks.filter((t) => !have.has(t.videoId) && (have.add(t.videoId), true)).map(slim);
+        const now = Date.now();
+        const fresh = tracks.filter((t) => !have.has(t.videoId) && (have.add(t.videoId), true)).map((t) => stamp(t, now));
         added = fresh.length;
         return { ...p, tracks: [...p.tracks, ...fresh], updatedAt: Date.now() };
       }),
@@ -149,6 +164,21 @@ export const useLibrary = create<LibraryState>((set, get) => ({
     set((s) => ({ history: [{ track: slim(t), playedAt: Date.now() }, ...s.history.filter((h) => h.track.videoId !== t.videoId)].slice(0, 300) }));
   },
   clearHistory: () => set({ history: [] }),
+  countPlay(t) {
+    set((s) => {
+      const prev = s.stats[t.videoId];
+      const stats = { ...s.stats, [t.videoId]: { track: slim(t), count: (prev?.count || 0) + 1, lastPlayedAt: Date.now() } };
+      const ids = Object.keys(stats);
+      if (ids.length > MAX_STATS) {
+        // On oublie les titres écoutés il y a le plus longtemps.
+        ids.sort((a, b) => stats[a].lastPlayedAt - stats[b].lastPlayedAt);
+        for (const id of ids.slice(0, ids.length - MAX_STATS)) delete stats[id];
+      }
+      return { stats };
+    });
+  },
+
+  setReleases: (releases) => set({ releases }),
 
   updateSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
   savePlayer: (player) => set({ player }),
@@ -163,6 +193,8 @@ export function snapshot(s: LibraryState): LibraryData {
     saved: s.saved,
     artists: s.artists,
     history: s.history,
+    stats: s.stats,
+    releases: s.releases,
     settings: s.settings,
     player: s.player,
   };

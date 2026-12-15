@@ -1,9 +1,11 @@
 // Menus contextuels réutilisables pour les titres.
-import { Disc3, Heart, HeartOff, ListEnd, ListPlus, ListStart, Mic2, Radio, Trash2 } from 'lucide-react';
+import { Copy, Disc3, Heart, HeartOff, Link2, ListEnd, ListPlus, ListStart, Mic2, Radio, Trash2 } from 'lucide-react';
 import type { NavigateFunction } from 'react-router-dom';
 import type { Track } from '../../shared/types';
 import type { MenuEntry } from '../components/ContextMenu';
 import { getT } from '../i18n';
+import { bridge } from './api';
+import { artistNames } from './format';
 import { useLibrary } from '../store/library';
 import { usePlayer } from '../store/player';
 import { toast, useUi } from '../store/ui';
@@ -26,12 +28,32 @@ export function trackMenu(t: Track, navigate: NavigateFunction, extra: MenuEntry
     },
     { label: m.addToPlaylist, icon: <ListPlus />, onClick: () => useUi.getState().openAddToPlaylist([t]) },
   ];
+  const share = getT().share;
+  entries.push(
+    { separator: true },
+    { label: share.copyLink, icon: <Link2 />, onClick: () => copy(trackLink(t), share.linkCopied) },
+    { label: share.copyTitle, icon: <Copy />, onClick: () => copy(trackLabel(t), share.titleCopied) },
+  );
   const artist = t.artists.find((a) => a.id);
   if (artist || t.album?.id) entries.push({ separator: true });
   if (artist) entries.push({ label: m.goToArtist(artist.name), icon: <Mic2 />, onClick: () => navigate(`/artist/${artist.id}`) });
   if (t.album?.id) entries.push({ label: m.goToAlbum, icon: <Disc3 />, onClick: () => navigate(`/album/${t.album!.id}`) });
   if (extra.length) entries.push({ separator: true }, ...extra);
   return entries;
+}
+
+/** Lien YouTube Music d'un titre. */
+export const trackLink = (t: Track) => `https://music.youtube.com/watch?v=${encodeURIComponent(t.videoId)}`;
+/** « Titre – Artiste » */
+export const trackLabel = (t: Track) => (t.artists.length ? `${t.title} – ${artistNames(t.artists)}` : t.title);
+
+async function copy(text: string, done: string) {
+  try {
+    await bridge().app.copy(text);
+    toast(done);
+  } catch (e) {
+    toast((e as Error).message, 'error');
+  }
 }
 
 export const removeEntry = (label: string, onClick: () => void): MenuEntry => ({ label, icon: <Trash2 />, onClick, danger: true });

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { AddToPlaylistDialog } from './components/AddToPlaylist';
 import { ContextMenu } from './components/ContextMenu';
+import { ImportDialog } from './components/ImportDialog';
 import { NowPlaying } from './components/NowPlaying';
 import { PlayerBar } from './components/PlayerBar';
 import { RightPanel } from './components/RightPanel';
@@ -12,6 +13,7 @@ import { Toasts } from './components/Toasts';
 import { TopBar } from './components/TopBar';
 import { VideoHost } from './components/VideoHost';
 import { useT } from './i18n';
+import { startReleaseWatch } from './lib/releaseCheck';
 import { useEngine } from './lib/useEngine';
 import AlbumPage from './pages/Album';
 import ArtistPage from './pages/Artist';
@@ -22,6 +24,7 @@ import MyPlaylistPage from './pages/MyPlaylist';
 import PlaylistPage from './pages/Playlist';
 import SearchPage from './pages/Search';
 import SettingsPage from './pages/Settings';
+import SmartPlaylistPage from './pages/SmartPlaylist';
 import ShelfPage from './pages/ShelfPage';
 import { useLibrary } from './store/library';
 import { startUpdateListener } from './store/update';
@@ -42,6 +45,7 @@ function Main() {
         <Route path="/library" element={<LibraryPage />} />
         <Route path="/liked" element={<LikedPage />} />
         <Route path="/my/:id" element={<MyPlaylistPage />} />
+        <Route path="/smart/:id" element={<SmartPlaylistPage />} />
         <Route path="/album/:id" element={<AlbumPage />} />
         <Route path="/artist/:id" element={<ArtistPage />} />
         <Route path="/playlist/:id" element={<PlaylistPage />} />
@@ -64,6 +68,8 @@ export default function App() {
     load();
     startUpdateListener();
   }, [load]);
+  // Nouvelles sorties des artistes suivis (une fois la bibliothèque chargée)
+  useEffect(() => (loaded ? startReleaseWatch() : undefined), [loaded]);
 
   if (!loaded) return <Spinner label={t.app.opening} />;
 
@@ -83,6 +89,7 @@ export default function App() {
       <VideoHost />
       <ContextMenu />
       <AddToPlaylistDialog />
+      <ImportDialog />
       <Toasts />
     </div>
   );

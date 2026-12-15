@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Cover } from '../components/Cover';
 import { ShelfRow } from '../components/MediaCard';
 import { ErrorState } from '../components/States';
+import type { Shelf } from '../../shared/types';
 import { useT } from '../i18n';
 import { ytm } from '../lib/api';
 import { greeting } from '../lib/format';
@@ -35,11 +36,20 @@ export default function HomePage() {
   const history = useLibrary((s) => s.history);
   const liked = useLibrary((s) => s.liked);
   const playlists = useLibrary((s) => s.playlists);
+  const releases = useLibrary((s) => s.releases.found);
+  const releaseAlerts = useLibrary((s) => s.settings.releaseAlerts);
   const player = usePlayer.getState();
   const home = useAsync(() => ytm.home(), []);
   const t = useT();
 
   const recent = history.slice(0, 6);
+  const newReleases: Shelf | null =
+    releaseAlerts && releases.length
+      ? {
+          title: t.releases.shelfTitle,
+          items: releases.map((r) => ({ kind: r.kind, id: r.id, title: r.title, subtitle: [r.artistName, r.year].filter(Boolean).join(' • '), thumbnail: r.thumbnail })),
+        }
+      : null;
   return (
     <div className="pb-10">
       <div className="bg-gradient-to-b from-accent/15 to-transparent px-6 pb-4 pt-2">
@@ -80,6 +90,7 @@ export default function HomePage() {
       </div>
 
       <div className="px-3 pt-4">
+        {newReleases && <ShelfRow shelf={newReleases} />}
         {home.loading && (
           <div className="space-y-8 px-3">
             {[0, 1].map((k) => (

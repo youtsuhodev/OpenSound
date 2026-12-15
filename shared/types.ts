@@ -102,11 +102,17 @@ export interface Lyrics {
   instrumental?: boolean;
 }
 
+/** Titre rangé dans la bibliothèque (titres likés, playlists personnelles). */
+export interface LibraryTrack extends Track {
+  /** date d'ajout (absente pour les titres ajoutés avant la version qui l'enregistre) */
+  addedAt?: number;
+}
+
 export interface UserPlaylist {
   id: string;
   name: string;
   description?: string;
-  tracks: Track[];
+  tracks: LibraryTrack[];
   createdAt: number;
   updatedAt: number;
 }
@@ -132,6 +138,34 @@ export interface HistoryEntry {
   playedAt: number;
 }
 
+/** Nombre d'écoutes d'un titre (pour les playlists intelligentes). */
+export interface PlayStat {
+  track: Track;
+  count: number;
+  lastPlayedAt: number;
+}
+
+/** Sortie récente d'un artiste suivi, repérée par la vérification au démarrage. */
+export interface NewRelease {
+  id: string; // browseId de l'album ou du single
+  kind: 'album' | 'single';
+  title: string;
+  artistId: string;
+  artistName: string;
+  thumbnail?: string;
+  year?: string;
+  foundAt: number;
+}
+
+export interface ReleaseWatch {
+  /** dernière vérification complète */
+  checkedAt: number;
+  /** sorties déjà connues, par artiste suivi */
+  known: Record<string, string[]>;
+  /** nouveautés trouvées, les plus récentes en premier */
+  found: NewRelease[];
+}
+
 export type RepeatMode = 'off' | 'all' | 'one';
 
 /** Langue de l'interface : 'auto' suit la langue du système. */
@@ -144,6 +178,8 @@ export interface Settings {
   checkUpdates: boolean; // vérifier les nouvelles versions au démarrage puis toutes les 6 h
   closeToTray: boolean; // fermer la fenêtre laisse l'app (et la musique) dans la zone de notification
   trayHintShown: boolean; // message « OpenSound continue en arrière-plan » déjà affiché
+  playbackRate: number; // vitesse de lecture (1 = normale)
+  releaseAlerts: boolean; // chercher les nouvelles sorties des artistes suivis
   uiLanguage: UiLanguage;
   language: string; // hl YouTube Music
   region: string; // gl YouTube Music
@@ -176,11 +212,14 @@ export interface PlayerSnapshot {
 
 export interface LibraryData {
   version: 1;
-  liked: Track[];
+  liked: LibraryTrack[];
   playlists: UserPlaylist[];
   saved: SavedCollection[];
   artists: FollowedArtist[];
   history: HistoryEntry[];
+  /** écoutes par videoId */
+  stats: Record<string, PlayStat>;
+  releases: ReleaseWatch;
   settings: Settings;
   player?: PlayerSnapshot;
 }
@@ -192,6 +231,8 @@ export const DEFAULT_SETTINGS: Settings = {
   checkUpdates: true,
   closeToTray: true,
   trayHintShown: false,
+  playbackRate: 1,
+  releaseAlerts: true,
   uiLanguage: 'auto',
   language: 'fr',
   region: 'FR',
@@ -208,6 +249,21 @@ export interface NowPlaying {
   duration: number;
   /** langue de l'interface, pour le mini-lecteur */
   lang: 'fr' | 'en';
+}
+
+/** Morceau lu dans une playlist Spotify ou un fichier CSV, avant sa recherche sur YouTube Music. */
+export interface ImportEntry {
+  title: string;
+  artist: string;
+  album?: string;
+  duration?: number; // secondes
+}
+
+export interface ImportSource {
+  name: string;
+  entries: ImportEntry[];
+  /** la source a été tronquée (Spotify ne donne que 100 titres par lien) */
+  truncated?: boolean;
 }
 
 export type PlayerCommand = { type: 'toggle' } | { type: 'next' } | { type: 'prev' } | { type: 'seek'; to: number };

@@ -11,6 +11,8 @@ interface YTPlayer {
   stopVideo(): void;
   seekTo(s: number, allowSeekAhead: boolean): void;
   setVolume(v: number): void;
+  setPlaybackRate(r: number): void;
+  getPlaybackRate(): number;
   mute(): void;
   unMute(): void;
   getCurrentTime(): number;
@@ -67,6 +69,7 @@ export class YouTubeController {
   private pending: (() => void)[] = [];
   private volume = 80;
   private muted = false;
+  private rate = 1;
 
   async mount(el: HTMLElement, events: PlayerEvents) {
     await loadApi();
@@ -90,6 +93,7 @@ export class YouTubeController {
           this.ready = true;
           this.player!.setVolume(this.volume);
           if (this.silent()) this.player!.mute();
+          this.applyRate();
           this.pending.splice(0).forEach((f) => f());
           events.onReady();
         },
@@ -127,6 +131,20 @@ export class YouTubeController {
       if (this.silent()) p.mute();
       else p.unMute();
     });
+  }
+  /** Vitesse de lecture ; gardée d'un titre à l'autre. */
+  setRate(r: number) {
+    this.rate = r;
+    this.run(() => this.applyRate());
+  }
+  /** Réapplique la vitesse (le lecteur peut la remettre à 1 en changeant de vidéo). */
+  applyRate() {
+    if (!this.ready || !this.player) return;
+    try {
+      if (this.player.getPlaybackRate() !== this.rate) this.player.setPlaybackRate(this.rate);
+    } catch {
+      /* lecteur pas encore prêt pour cette vidéo */
+    }
   }
   /** Le lecteur YouTube garde un filet de son à setVolume(0) : on coupe alors vraiment. */
   private silent() {

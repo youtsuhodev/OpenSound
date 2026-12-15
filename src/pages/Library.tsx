@@ -1,14 +1,16 @@
-import { Clock, Heart, Library as LibraryIcon, ListMusic, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { Clock, Download, Heart, Library as LibraryIcon, ListMusic, Plus } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { MediaItem } from '../../shared/types';
 import { Cover } from '../components/Cover';
 import { CardGrid } from '../components/MediaCard';
+import { SmartIcon } from '../components/SmartIcon';
 import { Empty } from '../components/States';
 import { TrackList } from '../components/TrackList';
 import { useT } from '../i18n';
+import { SMART_IDS, smartTracks } from '../lib/smart';
 import { useLibrary } from '../store/library';
-import { toast } from '../store/ui';
+import { toast, useUi } from '../store/ui';
 
 type Tab = 'playlists' | 'albums' | 'artists' | 'history';
 const TABS: Tab[] = ['playlists', 'albums', 'artists', 'history'];
@@ -16,7 +18,11 @@ const TABS: Tab[] = ['playlists', 'albums', 'artists', 'history'];
 export default function LibraryPage() {
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>('playlists');
-  const { playlists, saved, artists, history, liked } = useLibrary();
+  const { playlists, saved, artists, history, liked, stats } = useLibrary();
+  const smartCounts = useMemo(
+    () => Object.fromEntries(SMART_IDS.map((id) => [id, smartTracks(id, { liked, playlists, stats }).length])),
+    [liked, playlists, stats],
+  );
   const create = useLibrary((s) => s.createPlaylist);
   const clearHistory = useLibrary((s) => s.clearHistory);
   const t = useT();
@@ -27,7 +33,16 @@ export default function LibraryPage() {
 
   return (
     <div className="px-6 pb-10">
-      <h1 className="mb-4 font-display text-3xl font-bold">{t.library.title}</h1>
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <h1 className="font-display text-3xl font-bold">{t.library.title}</h1>
+        <button
+          data-testid="import-playlist"
+          onClick={() => useUi.getState().setImportOpen(true)}
+          className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-1.5 text-sm font-semibold hover:border-fg"
+        >
+          <Download size={16} /> {t.importer.button}
+        </button>
+      </div>
       <div className="mb-6 flex gap-2" role="tablist">
         {TABS.map((key) => (
           <button
@@ -74,6 +89,14 @@ export default function LibraryPage() {
               )}
               <div className="mt-3 truncate font-semibold">{p.name}</div>
               <div className="text-[13px] text-muted">{t.common.tracks(p.tracks.length)}</div>
+            </div>
+          ))}
+          <div className="col-span-full px-3 pt-4 text-sm font-semibold text-muted">{t.smart.section}</div>
+          {SMART_IDS.map((id) => (
+            <div key={id} data-testid="smart-playlist" onClick={() => navigate(`/smart/${id}`)} className="cursor-pointer rounded-lg p-3 hover:bg-raised">
+              <SmartIcon id={id} size={48} tile="aspect-square w-full" />
+              <div className="mt-3 truncate font-semibold">{t.smart.names[id]}</div>
+              <div className="text-[13px] text-muted">{t.common.tracks(smartCounts[id])}</div>
             </div>
           ))}
           {savedPlaylists.length > 0 && <div className="col-span-full px-3 pt-4 text-sm font-semibold text-muted">{t.library.savedPlaylists}</div>}
