@@ -29,6 +29,8 @@ interface PlayerState extends Q.QueueState {
   context: PlayContext | null;
   /** titres déjà essayés pour remplacer une vidéo non intégrable */
   attempts: Record<string, number>;
+  /** YouTube exige une connexion (vérification anti-robot) */
+  loginRequired: boolean;
   radioLoading: boolean;
 
   current(): Track | undefined;
@@ -56,6 +58,8 @@ interface PlayerState extends Q.QueueState {
   handleError(code: number): Promise<void>;
   tick(): void;
   restore(): void;
+  /** compte YouTube changé : recrée le lecteur et reprend le titre */
+  accountChanged(): Promise<void>;
 }
 
 const REPEAT_ORDER: RepeatMode[] = ['off', 'all', 'one'];
@@ -121,6 +125,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     rate: 1,
     context: null,
     attempts: {},
+    loginRequired: false,
     radioLoading: false,
 
     current: () => get().queue[get().index],
@@ -243,6 +248,11 @@ export const usePlayer = create<PlayerState>((set, get) => {
         set({ want: false, isPlaying: false, buffering: false });
         yt.pause();
       } else {
+        if (s.loginRequired) {
+          // Après un blocage, le lecteur ne repart qu'en rechargeant la vidéo.
+          loadCurrent(true, s.position);
+          return;
+        }
         // Après une restauration, le titre est seulement « préparé »
         set({ want: true });
         watch.progressAt = Date.now();
@@ -295,7 +305,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
       if (state === STATE.PLAYING) {
         watch.progressAt = Date.now();
         yt.applyRate();
-        set({ isPlaying: true, want: true, buffering: false, duration: yt.duration() || get().duration });
+        set({ isPlaying: true, want: true, buffering: false, loginRequired: false, duration: yt.duration() || get().duration });
       } else if (state === STATE.PAUSED) {
         // Pause qui ne vient pas de nous (clic dans la vidéo) : on la respecte.
         const ours = Date.now() - watch.commandAt < 1500;
@@ -317,6 +327,16 @@ export const usePlayer = create<PlayerState>((set, get) => {
       if (!t) return;
       // Erreur d'une vidéo qu'on a déjà quittée : rien à faire.
       if (loaded && loaded !== t.videoId) return;
+      // Vérification anti-robot : tous les titres échoueraient. On s'arrête, car
+      // enchaîner les essais ne ferait que prolonger le blocage.
+      if ((code === 101 || code === 150) && (await bridge().youtube.loginRequired())) {
+        if (get().current() !== t) return;
+        watch.commandAt = Date.now();
+        set({ want: false, isPlaying: false, buffering: false, loginRequired: true });
+        toast(getT().player.loginRequired, 'error');
+        return;
+      }
+      if (get().current() !== t) return;
       const tries = get().attempts[t.videoId] || 0;
       // Vidéo non intégrable : on cherche une autre version du même titre.
       if ((code === 101 || code === 150 || code === 5 || code === 100) && tries < 2) {
@@ -388,6 +408,14 @@ export const usePlayer = create<PlayerState>((set, get) => {
           yt.load(s.current()!.videoId, at, true);
         }
       }
+    },
+
+    async accountChanged() {
+      const s = get();
+      const autoplay = s.want || s.loginRequired;
+      const position = s.position;
+      set({ loginRequired: false, attempts: {} });
+      await yt.remount(() => loadCurrent(autoplay, position));
     },
 
     restore() {

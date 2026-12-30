@@ -8,6 +8,7 @@ import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import { REPO, type Contributor } from '../shared/project';
 import type { PlayerCommand, NowPlaying, SearchFilter, Track } from '../shared/types';
+import { isYouTubeLogin, YouTubeAccount } from './account';
 import { PlayerControls } from './controls';
 import { DiscordPresence } from './discord';
 import { LibraryStore } from './library';
@@ -59,6 +60,10 @@ let appUrl = '';
 /** vrai quand l'app quitte pour de bon : la fermeture de la fenêtre n'est plus interceptée */
 let quitting = false;
 const ytm = new YTMusic();
+const account = new YouTubeAccount(
+  () => win,
+  (signedIn) => win?.webContents.send('youtube:account', signedIn),
+);
 const discord = new DiscordPresence(() => mainText().discordDownload);
 
 const MIME: Record<string, string> = {
@@ -147,12 +152,23 @@ async function createWindow() {
     app.quit();
   });
   // Liens externes : navigateur par défaut ; pas de navigation hors de l'app.
+  // Exception : la connexion à YouTube, qui doit se faire dans la session de l'app.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/.test(url)) shell.openExternal(url);
+    if (isYouTubeLogin(url)) account.open();
+    else if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+  win.webContents.on('will-frame-navigate', (e) => {
+    if (e.isMainFrame || !isYouTubeLogin(e.url)) return;
+    // Google refuse de s'afficher dans un cadre.
+    e.preventDefault();
+    account.open();
+  });
   win.webContents.on('will-navigate', (e, url) => {
-    if (new URL(url).origin !== appOrigin) {
+    if (isYouTubeLogin(url)) {
+      e.preventDefault();
+      account.open();
+    } else if (new URL(url).origin !== appOrigin) {
       e.preventDefault();
       if (/^https?:/.test(url)) shell.openExternal(url);
     }
@@ -280,6 +296,10 @@ function setupIpc() {
     else controls.toggleMini();
   });
   ipcMain.on('window:showMain', () => showMain());
+  ipcMain.handle('youtube:signedIn', () => account.signedIn());
+  ipcMain.handle('youtube:signIn', () => account.open());
+  ipcMain.handle('youtube:signOut', () => account.signOut());
+  ipcMain.handle('youtube:loginRequired', (e) => account.loginRequired(e.sender));
   ipcMain.handle('update:get', () => updater.get());
   ipcMain.handle('update:check', () => updater.check());
   ipcMain.handle('update:install', () => updater.install());

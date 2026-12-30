@@ -4,6 +4,7 @@
 // comme l'exigent les conditions du lecteur intégré YouTube.
 import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
+import { bridge } from '../lib/api';
 import { yt } from '../lib/ytplayer';
 import { usePlayer } from '../store/player';
 import { toast } from '../store/ui';
@@ -31,6 +32,9 @@ export function VideoHost() {
       onState: (s) => usePlayer.getState().handleState(s),
       onError: (c) => usePlayer.getState().handleError(c),
     }).catch((e: Error) => toast(e.message, 'error'));
+    return bridge().youtube.onAccount(() => {
+      usePlayer.getState().accountChanged().catch((e: Error) => toast(e.message, 'error'));
+    });
   }, []);
 
   // Suit la position de l'emplacement actif.

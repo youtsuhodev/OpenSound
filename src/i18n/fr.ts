@@ -119,6 +119,7 @@ export const fr = {
     playFailed: (err: string) => `Lecture impossible : ${err}`,
     trackError: (title: string, reason: string) => `« ${title} » : ${reason}. Titre suivant.`,
     trackStuck: (title: string) => `« ${title} » ne se lance pas. Titre suivant.`,
+    loginRequired: 'YouTube demande une connexion pour vérifier que vous n’êtes pas un robot. Cliquez sur « Se connecter » dans le lecteur ou dans les Réglages.',
     errorCode: (code: number) => `erreur ${code}`,
     emptyList: 'liste vide',
     miniPlayer: 'Mini-lecteur',
@@ -356,6 +357,11 @@ export const fr = {
     contentLocaleDesc: "Change les sélections de l'accueil et la langue des résultats.",
     contentLocaleLabel: 'Langue et pays',
     integrations: 'Intégrations',
+    youtube: 'Compte YouTube',
+    youtubeDesc: 'Facultatif. Utile si YouTube demande de confirmer que vous n’êtes pas un robot.',
+    youtubeSignedIn: 'Le lecteur utilise votre compte YouTube.',
+    youtubeSignIn: 'Se connecter',
+    youtubeSignOut: 'Se déconnecter',
     discord: 'Statut Discord',
     discordDesc: 'Afficher le titre en cours sur votre profil Discord (Discord doit être ouvert).',
     closeToTray: 'Continuer en arrière-plan',
@@ -367,7 +373,7 @@ export const fr = {
     exported: (path: string) => `Sauvegarde enregistrée : ${path}`,
     imported: 'Bibliothèque importée',
     storedLocally: (path?: string) =>
-      `Tout est enregistré sur cet ordinateur${path ? ` : ${path}` : ''}. Aucun compte, aucune donnée envoyée ailleurs.`,
+      `Tout est enregistré sur cet ordinateur${path ? ` : ${path}` : ''}. Aucun compte OpenSound, aucune donnée envoyée ailleurs.`,
     shortcuts: 'Raccourcis clavier',
     shortcutList: [
       ['Espace', 'Lecture / pause'],

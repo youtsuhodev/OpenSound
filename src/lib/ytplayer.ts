@@ -70,8 +70,12 @@ export class YouTubeController {
   private volume = 80;
   private muted = false;
   private rate = 1;
+  private host: HTMLElement | null = null;
+  private events: PlayerEvents | null = null;
 
   async mount(el: HTMLElement, events: PlayerEvents) {
+    this.host = el;
+    this.events = events;
     await loadApi();
     const target = document.createElement('div');
     el.appendChild(target);
@@ -101,6 +105,19 @@ export class YouTubeController {
         onError: (e: { data: number }) => events.onError(e.data),
       },
     });
+  }
+
+  /** Recrée le lecteur : une vidéo déjà ouverte ignore un changement de compte. */
+  async remount(onReady: () => void) {
+    if (!this.host || !this.events || !this.player) return;
+    this.ready = false;
+    this.pending = [];
+    this.player.destroy();
+    this.player = null;
+    this.host.replaceChildren();
+    const events = this.events;
+    await this.mount(this.host, { ...events, onReady });
+    this.events = events;
   }
 
   private run(f: (p: YTPlayer) => void) {

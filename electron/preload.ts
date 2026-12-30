@@ -41,6 +41,14 @@ const api = {
     getState: (): Promise<NowPlaying | null> => ipcRenderer.invoke('player:get'),
     onState: (cb: (s: NowPlaying) => void) => listen('player:state', cb),
   },
+  youtube: {
+    signedIn: (): Promise<boolean> => ipcRenderer.invoke('youtube:signedIn'),
+    signIn: () => ipcRenderer.invoke('youtube:signIn'),
+    signOut: () => ipcRenderer.invoke('youtube:signOut'),
+    /** le lecteur affiche-t-il « Connectez-vous pour confirmer que vous n'êtes pas un robot » ? */
+    loginRequired: (): Promise<boolean> => ipcRenderer.invoke('youtube:loginRequired'),
+    onAccount: (cb: (signedIn: boolean) => void) => listen('youtube:account', cb),
+  },
   window: {
     mini: (action: 'open' | 'close' | 'toggle') => ipcRenderer.send('window:mini', action),
     showMain: () => ipcRenderer.send('window:showMain'),

@@ -172,6 +172,32 @@ function ReleaseSettings() {
   );
 }
 
+/** Compte YouTube utilisé par le lecteur intégré. */
+function YouTubeSettings() {
+  const s = useT().settings;
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  useEffect(() => {
+    bridge().youtube.signedIn().then(setSignedIn);
+    return bridge().youtube.onAccount(setSignedIn);
+  }, []);
+  return (
+    <div className="flex items-center justify-between gap-6 py-3">
+      <span>
+        <span className="block text-sm font-semibold">{s.youtube}</span>
+        <span className="block text-sm text-muted">{signedIn ? s.youtubeSignedIn : s.youtubeDesc}</span>
+      </span>
+      <button
+        data-testid="youtube-account"
+        disabled={signedIn === null}
+        onClick={() => (signedIn ? bridge().youtube.signOut() : bridge().youtube.signIn())}
+        className="shrink-0 rounded-full border border-line px-4 py-1.5 text-sm font-semibold hover:border-fg disabled:opacity-40"
+      >
+        {signedIn ? s.youtubeSignOut : s.youtubeSignIn}
+      </button>
+    </div>
+  );
+}
+
 const LOCALES = [
   { hl: 'fr', gl: 'FR', label: 'Français (France)' },
   { hl: 'fr', gl: 'BE', label: 'Français (Belgique)' },
@@ -260,6 +286,7 @@ export default function SettingsPage() {
       </Section>
 
       <Section title={s.integrations}>
+        <YouTubeSettings />
         <Toggle
           testId="toggle-discord"
           label={s.discord}

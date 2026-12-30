@@ -56,5 +56,5 @@ Out of scope:
 ## Staying safe
 
 - Download OpenSound only from the [GitHub releases page](https://github.com/youtsuhodev/OpenSound/releases). Any other source may be modified.
-- OpenSound needs no account and has no telemetry. Your library stays in a local `library.json` file.
+- OpenSound needs no account and has no telemetry. Signing in to YouTube is optional: it happens on Google's own page, and the session cookies stay in the app's data folder. Your library stays in a local `library.json` file.
 - The app only connects to YouTube Music and the YouTube player (music), LRCLIB (lyrics), GitHub (update checks and the contributor list) and, if you turn it on, the Discord app running on your computer.

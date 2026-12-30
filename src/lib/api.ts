@@ -56,6 +56,13 @@ interface Bridge {
     getState(): Promise<NowPlaying | null>;
     onState(cb: (s: NowPlaying) => void): () => void;
   };
+  youtube: {
+    signedIn(): Promise<boolean>;
+    signIn(): Promise<void>;
+    signOut(): Promise<void>;
+    loginRequired(): Promise<boolean>;
+    onAccount(cb: (signedIn: boolean) => void): () => void;
+  };
   window: {
     mini(action: 'open' | 'close' | 'toggle'): void;
     showMain(): void;
